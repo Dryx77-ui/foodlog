@@ -148,3 +148,18 @@ const BASIC_FOODS = BASIC_FOODS_RAW.map(r => ({
   cat: r[10],
   src: "basic",
 }));
+
+// Aktivitäten mit MET-Werten (Energieumsatz pro kg und Stunde)
+const ACTIVITIES = [
+  ["Spazieren gehen", 3.0, "🚶"], ["Zügig gehen", 4.3, "🚶"], ["Wandern", 6.0, "🥾"],
+  ["Joggen (ca. 8 km/h)", 8.0, "🏃"], ["Laufen (ca. 11 km/h)", 11.0, "🏃"],
+  ["Radfahren (gemütlich)", 5.8, "🚴"], ["Radfahren (zügig)", 8.0, "🚴"],
+  ["Krafttraining / Fitnessstudio", 5.0, "🏋️"], ["Krafttraining (intensiv)", 6.0, "🏋️"],
+  ["Crosstrainer", 5.0, "⚙️"], ["Rudergerät", 7.0, "🚣"], ["Laufband", 7.0, "🏃"],
+  ["HIIT / Zirkeltraining", 8.0, "🔥"], ["Schwimmen", 7.0, "🏊"], ["Yoga", 2.5, "🧘"],
+  ["Pilates", 3.0, "🧘"], ["Tanzen", 5.0, "💃"], ["Fußball", 7.0, "⚽"],
+  ["Basketball", 6.5, "🏀"], ["Tennis", 7.3, "🎾"], ["Badminton", 5.5, "🏸"],
+  ["Tischtennis", 4.0, "🏓"], ["Boxen / Kampfsport", 9.0, "🥊"], ["Klettern / Bouldern", 7.5, "🧗"],
+  ["Seilspringen", 11.0, "🪢"], ["Treppensteigen", 8.0, "🪜"], ["Skifahren", 7.0, "⛷️"],
+  ["Inlineskaten", 7.5, "🛼"], ["Gartenarbeit", 4.0, "🌱"], ["Hausarbeit / Putzen", 3.3, "🧹"],
+];
