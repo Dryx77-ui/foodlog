@@ -1,5 +1,5 @@
 // Offline-Speicher für die App selbst (Online-Suche braucht weiterhin Internet)
-const CACHE = "foodlog-v3";
+const CACHE = "foodlog-v4";
 const FILES = ["./", "index.html", "styles.css", "app.js", "more.js", "extra.js", "foods.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
