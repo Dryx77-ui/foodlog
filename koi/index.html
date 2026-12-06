@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Koi-Teich</title>
+<meta name="theme-color" content="#2c4a5e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ink:#2b2420;--paper:#fbf4e6;--paper2:#f3e7cf;--wood:#8a5a3b;--wood2:#6b4329;--red:#c8423a;--red2:#a9332c;--gold:#e0a82e;--muted:#8a7a68;--line:#e2d3b5;
+  --c-common:#8a8f98;--c-rare:#3d8bd9;--c-epic:#9b59d0;--c-leg:#e0a82e;--nav-h:64px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#1d2f3c;color:var(--ink);font-size:16px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:560px;margin:0 auto;background:var(--paper)}
+.top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;background:var(--wood2);color:#fff7e8;box-shadow:0 2px 0 #4d2f1c}
+.money{font-weight:800;font-size:1.25rem;display:flex;align-items:center;gap:6px;flex:1}
+.coin{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a3,#e0a82e 60%,#b07a12);display:inline-grid;place-items:center;font-size:.7rem;color:#6b4a00;font-weight:900;flex:none}
+.coin::after{content:"";width:6px;height:6px;background:#a8740f;border-radius:1px}
+.pondbtn{background:rgba(255,255,255,.14);padding:7px 12px;border-radius:12px;font-weight:700;font-size:.9rem}
+.lant{background:rgba(255,255,255,.14);padding:7px 10px;border-radius:12px;font-weight:700;font-size:.9rem}
+main{flex:1;overflow-y:auto;position:relative}
+nav{display:flex;background:var(--wood2);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#e9d6bd;font-size:.72rem;font-weight:700;opacity:.7}
+nav button .i{font-size:1.4rem}
+nav button.on{opacity:1;color:#fff;background:rgba(255,255,255,.08)}
+/* Szene */
+.scene{position:relative;height:100%;min-height:440px;overflow:hidden;touch-action:manipulation}
+.scene svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.petal{position:absolute;top:-20px;width:10px;height:8px;background:#f7b7c8;border-radius:60% 0 60% 0;opacity:.85;animation:fall linear infinite;pointer-events:none}
+@keyframes fall{to{transform:translate(-60px,110vh) rotate(540deg)}}
+.koi{position:absolute;pointer-events:none;opacity:.55;animation:swim linear infinite}
+@keyframes swim{0%{transform:translateX(-80px)}100%{transform:translateX(calc(100vw + 80px))}}
+.bobber{position:absolute;left:58%;top:62%;width:22px;height:30px;transform:translate(-50%,-50%);display:none}
+.bobber.on{display:block;animation:bob 1.6s ease-in-out infinite}
+.bobber.bite{animation:dip .25s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,-44%)}}
+@keyframes dip{50%{transform:translate(-50%,-10%)}}
+.ripple{position:absolute;left:58%;top:64%;width:60px;height:18px;border:2px solid rgba(255,255,255,.6);border-radius:50%;transform:translate(-50%,-50%);animation:rip 1.6s ease-out infinite;display:none}
+.ripple.on{display:block}
+@keyframes rip{from{width:10px;height:4px;opacity:1}to{width:90px;height:26px;opacity:0}}
+.hud{position:absolute;left:12px;right:12px;bottom:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.status{background:rgba(251,244,230,.94);border-radius:16px;padding:10px 14px;font-weight:700;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.18);min-width:60%}
+.status small{display:block;font-weight:500;color:var(--muted);margin-top:2px}
+.bigbtn{background:var(--red);color:#fff;font-weight:800;font-size:1.2rem;border-radius:18px;padding:16px 28px;box-shadow:0 5px 0 var(--red2);width:100%}
+.bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red2)}
+.bigbtn.gold{background:var(--gold);box-shadow:0 5px 0 #b07a12;color:#3b2a00}
+.bigbtn.wood{background:var(--wood);box-shadow:0 5px 0 var(--wood2)}
+.row2{display:flex;gap:10px;width:100%}
+.idle-info{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.tag{background:rgba(251,244,230,.9);border-radius:12px;padding:6px 10px;font-size:.82rem;font-weight:700}
+/* Drill */
+.reel{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;gap:10px;background:linear-gradient(180deg,transparent 30%,rgba(16,30,40,.35))}
+.reel .tapzone{position:absolute;inset:0}
+.meter{background:rgba(251,244,230,.95);border-radius:16px;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2);position:relative;z-index:2;pointer-events:none}
+.meter .lbl{display:flex;justify-content:space-between;font-weight:800;font-size:.9rem;margin-bottom:6px}
+.bar{height:16px;background:#e6d8bd;border-radius:9px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#4aa86b,#7fd18f);transition:width .08s}
+.bar.time i{background:linear-gradient(90deg,var(--red),#f08a5d);transition:width .1s linear}
+.tapme{position:relative;z-index:2;pointer-events:none;text-align:center;color:#fff;font-weight:900;font-size:1.6rem;text-shadow:0 2px 6px rgba(0,0,0,.5);animation:pulse .5s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.splash{position:absolute;pointer-events:none;font-weight:900;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.6);animation:float .6s ease-out forwards;z-index:3}
+@keyframes float{to{transform:translateY(-50px);opacity:0}}
+/* Karten / Listen */
+.page{padding:14px 14px 24px}
+.page h2{margin:4px 2px 12px;font-size:1.3rem}
+.card{background:#fffaf0;border:2px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.up{display:flex;align-items:center;gap:12px}
+.up .ico{width:52px;height:52px;border-radius:14px;background:var(--paper2);display:grid;place-items:center;font-size:1.7rem;flex:none}
+.up .grow{flex:1;min-width:0}
+.up b{display:block}
+.up small{color:var(--muted);display:block;font-size:.82rem}
+.buy{background:var(--red);color:#fff;font-weight:800;border-radius:12px;padding:10px 12px;min-width:92px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 3px 0 var(--red2);font-size:.92rem}
+.buy[disabled]{background:#cbb999;box-shadow:0 3px 0 #a8946f;color:#f7efe0}
+.buy .coin{width:16px;height:16px}
+.lvl{font-size:.75rem;background:var(--paper2);border-radius:999px;padding:2px 8px;font-weight:800;margin-left:6px}
+.muted{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:24px 8px}
+.seg{display:flex;background:var(--paper2);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;padding:9px 4px;border-radius:9px;font-weight:700;color:var(--muted);font-size:.9rem}
+.seg button.on{background:#fffaf0;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+/* Fischbuch */
+.fishgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fcell{background:#fffaf0;border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;font-size:.78rem}
+.fcell svg{width:100%;height:44px}
+.fcell b{display:block;font-size:.8rem;margin-top:2px;line-height:1.15}
+.fcell.unknown{opacity:.55}
+.rar-common{border-color:#cfd2d8}.rar-rare{border-color:var(--c-rare)}.rar-epic{border-color:var(--c-epic)}.rar-leg{border-color:var(--c-leg);background:#fff6dc}
+.stars{color:var(--gold);letter-spacing:1px;font-size:.8rem}
+.mast{display:flex;gap:2px;justify-content:center;margin-top:3px}
+.mast i{width:9px;height:5px;border-radius:2px;background:#e6d8bd}
+.mast i.on{background:#4aa86b}
+/* Fähigkeiten */
+.skills{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.skill{background:#fffaf0;border:2px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:132px}
+.skill .si{font-size:1.7rem}
+.skill b{font-size:.82rem;line-height:1.15}
+.skill small{font-size:.72rem;color:var(--muted);line-height:1.2}
+.skill.owned{border-color:#4aa86b;background:#eef8ee}
+.skill.locked{opacity:.5}
+.branch{font-weight:800;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 2px 8px}
+/* Teiche */
+.pond{display:flex;gap:12px;align-items:center;cursor:pointer}
+.pond .pv{width:72px;height:56px;border-radius:12px;flex:none;overflow:hidden}
+.pond.cur{border-color:var(--red)}
+/* Overlays */
+.ov{position:fixed;inset:0;background:rgba(20,16,12,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:18px;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.modal{background:var(--paper);border-radius:22px;padding:18px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.35);text-align:center;animation:pop .2s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:.5}}
+.modal h3{margin:4px 0 4px;font-size:1.35rem}
+.modal .fishbig svg{width:180px;height:100px}
+.rarity{display:inline-block;font-weight:800;font-size:.8rem;padding:3px 10px;border-radius:999px;color:#fff}
+.newbadge{display:inline-block;background:var(--red);color:#fff;font-weight:900;font-size:.75rem;padding:3px 8px;border-radius:8px;margin-left:6px;vertical-align:middle}
+.statrow{display:flex;justify-content:center;gap:10px;margin:12px 0}
+.statrow div{background:#fffaf0;border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-width:80px}
+.statrow b{display:block;font-size:1.1rem}
+.statrow small{color:var(--muted);font-size:.75rem}
+.boons{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.boon{background:#fffaf0;border:2px solid var(--line);border-radius:16px;padding:12px;display:flex;align-items:center;gap:12px;text-align:left}
+.boon span{font-size:1.8rem}
+.toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:#2b2420;color:#fff7e8;padding:10px 16px;border-radius:12px;font-weight:700;z-index:60;font-size:.9rem;animation:fade .2s;max-width:90%;text-align:center}
+.fest-hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;z-index:4;pointer-events:none}
+.fest-hud .tag{background:#c8423a;color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><div class="money"><span class="coin"></span><span id="money">0</span></div><span class="lant" id="lanterns" title="Laternen">🏮 0</span><button class="pondbtn" data-act="go" data-v="ponds" id="pondname">Dorfteich ▾</button></div>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+</div>
+<div id="ov"></div>
+<script>
+"use strict";
+/* ================= Daten ================= */
+const RAR = { common: ["Gewöhnlich", "#8a8f98"], rare: ["Selten", "#3d8bd9"], epic: ["Episch", "#9b59d0"], leg: ["Legendär", "#e0a82e"] };
+// [id, Name, Seltenheit, Grundwert, Gewicht kg, Stärke, Farben [Körper, Flecken]]
+const PONDS = [
+  { id: "dorf", name: "Dorfteich", cost: 0, sky: ["#ffd9b0", "#f6b89a"], water: ["#5a9bb0", "#2f6b80"], desc: "Ein ruhiger Teich hinter dem Dorf.",
+    fish: [["moder", "Moderlieschen", "common", 2, .05, 1, ["#b9c3c9", "#8f9aa1"]], ["rotfeder", "Rotfeder", "common", 4, .3, 1.3, ["#c7b48a", "#d9534a"]], ["karausche", "Karausche", "common", 6, .8, 1.6, ["#c9a24a", "#8a6a2a"]],
+      ["goldfisch", "Goldfisch", "rare", 18, .2, 1.8, ["#f08a2e", "#ffcf6b"]], ["minikoi", "Kleiner Koi", "epic", 45, 1.2, 2.4, ["#fff4ea", "#e2483d"]], ["goldkarpfen", "Goldener Karpfen", "leg", 160, 4, 3.2, ["#f2c230", "#fff1a8"]]] },
+  { id: "bambus", name: "Bambusbach", cost: 600, sky: ["#d7efc8", "#a9d6a0"], water: ["#5fae9c", "#2e7466"], desc: "Ein klarer Bach im Bambuswald.",
+    fish: [["gruendling", "Gründling", "common", 10, .1, 1.6, ["#a8a07c", "#6d674c"]], ["forelle", "Bachforelle", "common", 16, .9, 2, ["#9e9a6a", "#d24c3c"]], ["ayu", "Ayu", "common", 24, .2, 2.1, ["#c4cfb2", "#e8c64a"]],
+      ["saibling", "Saibling", "rare", 55, 1.3, 2.5, ["#6f8a6e", "#f07a4a"]], ["yamame", "Yamame", "epic", 130, .5, 3, ["#b6c2c4", "#5a6fa0"]], ["bambuswels", "Bambus-Wels", "leg", 480, 9, 4, ["#4e5d3a", "#a7c46a"]]] },
+  { id: "tempel", name: "Tempelsee", cost: 8000, sky: ["#f6c7c7", "#d99aa8"], water: ["#4f7fa6", "#28496e"], desc: "Der heilige See unter dem roten Torii.",
+    fish: [["schwarzkarpfen", "Schwarzer Karpfen", "common", 70, 3, 2.6, ["#3b3b3b", "#6a6a6a"]], ["zander", "Zander", "common", 90, 2.5, 2.8, ["#a9b2a0", "#5d6a55"]], ["hecht", "Hecht", "common", 120, 4, 3.1, ["#7d8c4a", "#d9d48a"]],
+      ["showa", "Shōwa-Koi", "rare", 260, 3, 3.4, ["#1e1e1e", "#e2483d"]], ["kohaku", "Kohaku-Koi", "epic", 640, 4, 3.9, ["#fffaf2", "#d8352c"]], ["moenchskoi", "Mönchs-Koi", "leg", 2400, 7, 5, ["#f4e7c8", "#8a3a8a"]]] },
+  { id: "berg", name: "Bergfluss", cost: 120000, sky: ["#cfe0ef", "#9fb8d1"], water: ["#4a8fb8", "#1f5378"], desc: "Ein wilder Fluss zwischen den Gipfeln.",
+    fish: [["iwana", "Iwana", "common", 420, 1.2, 3.4, ["#7a8a7a", "#f2d27a"]], ["lachs", "Lachs", "common", 560, 5, 3.7, ["#c9a59a", "#e46b5a"]], ["aesche", "Äsche", "common", 700, 1.5, 3.9, ["#9aa4b2", "#6b5aa8"]],
+      ["huchen", "Huchen", "rare", 1600, 12, 4.4, ["#b48a6a", "#5d3f2c"]], ["taimen", "Taimen", "epic", 4200, 20, 5, ["#a8644a", "#e24a3a"]], ["drachenkarpfen", "Drachenkarpfen", "leg", 16000, 15, 6.2, ["#2f9e8a", "#f2c230"]]] },
+  { id: "mond", name: "Mondsee", cost: 2500000, sky: ["#3b3d6b", "#1d1f45"], water: ["#2b3f7a", "#121d45"], desc: "Ein See, der nur im Mondlicht glitzert.",
+    fish: [["silberaal", "Silberaal", "common", 6000, 3, 4.6, ["#c9d1e0", "#7c88a8"]], ["nebelkarpfen", "Nebelkarpfen", "common", 8000, 6, 4.9, ["#a7b4c9", "#e1e8f2"]], ["sternwels", "Sternenwels", "common", 10000, 14, 5.2, ["#2a2f55", "#f2e27a"]],
+      ["geisterkoi", "Geister-Koi", "rare", 24000, 5, 5.8, ["#e8f2ff", "#9fc0ff"]], ["mondfisch", "Mondfisch", "epic", 60000, 30, 6.5, ["#d8d8e8", "#f6e7a6"]], ["kamikoi", "Kami-Koi", "leg", 250000, 12, 8, ["#fff7d1", "#f2a030"]]] },
+];
+const FISH = {}; PONDS.forEach(p => p.fish.forEach(f => FISH[f[0]] = { id: f[0], name: f[1], rar: f[2], val: f[3], kg: f[4], str: f[5], col: f[6], pond: p.id }));
+const RAR_W = { common: 100, rare: 12, epic: 3.5, leg: .6 };
+const MASTERY = [0, 5, 15, 40, 100, 250];
+const STAR_MULT = [1, 1.5, 2.5, 4, 7];
+const GEAR = [
+  ["rod", "🎣", "Angelrute", "Mehr Kraft pro Tipp", 25, 1.6, l => `Kraft ×${(1 + .3 * l).toFixed(1)}`],
+  ["line", "🧵", "Angelschnur", "Mehr Zeit zum Einholen", 40, 1.7, l => `+${(l * .4).toFixed(1)} s`],
+  ["bait", "🪱", "Köder", "Schnellerer Biss, mehr seltene Fische", 70, 1.8, l => `Selten ×${(1 + .15 * l).toFixed(2)}`],
+  ["helper", "👦", "Lehrling", "Angelt automatisch für dich – auch offline", 120, 1.55, l => `${l} Lehrling${l === 1 ? "" : "e"}`],
+  ["stall", "🏮", "Marktstand", "Höherer Verkaufspreis", 200, 1.9, l => `Preis +${l * 10} %`],
+];
+const SKILLS = [
+  ["Hand", [["calm", "🧘", "Ruhige Hand", "+1,5 s Zeit beim Einholen", 300, null], ["crit", "⚡", "Kraftzug", "10 % Chance, dass ein Tipp dreifach zählt", 2500, "calm"], ["net", "🥅", "Kescher", "Fast gefangen (ab 80 %) zählt bei Zeitende als Fang", 30000, "crit"]]],
+  ["Glück", [["double", "🪝", "Doppelhaken", "12 % Chance auf doppelten Fang", 600, null], ["charm", "🧿", "Glücksbringer", "Legendäre Fische doppelt so häufig", 6000, "double"], ["omamori", "🎐", "Omamori", "Sterne-Chance +1 Stufe", 60000, "charm"]]],
+  ["Handel", [["sakura", "🌸", "Kirschblütenpreis", "+25 % Verkaufswert", 1200, null], ["scholar", "📜", "Fischkenner", "Meisterschaft steigt doppelt so schnell", 12000, "sakura"], ["night", "🌙", "Nachtschicht", "Offline-Zeit 8 → 24 Std., Lehrlinge +50 %", 90000, "scholar"]]],
+];
+const SKILL = {}; SKILLS.forEach(([, l]) => l.forEach(s => SKILL[s[0]] = s));
+const BOONS = [
+  ["💰", "Goldener Haken", "Fische sind 50 % mehr wert", s => s.valMul += .5], ["💪", "Starke Arme", "+40 % Kraft pro Tipp", s => s.powMul += .4],
+  ["⏳", "Langer Atem", "+1 s Zeit pro Fang", s => s.time += 1], ["✨", "Glückssträhne", "Seltene Fische viel häufiger", s => s.rareMul += .8],
+  ["⭐", "Feiner Fang", "Mehr Sterne", s => s.star += 1], ["⏱️", "Extrazeit", "+10 s Festzeit", s => s.left += 10], ["🪝", "Doppelt hält besser", "+25 % Chance auf doppelten Fang", s => s.dbl += .25],
+];
+
+/* ================= Spielstand ================= */
+const KEY = "koiteich1";
+function fresh() { return { money: 0, lanterns: 0, pond: "dorf", unlocked: ["dorf"], gear: { rod: 0, line: 0, bait: 0, helper: 0, stall: 0 }, skills: [], book: {}, total: 0, catches: 0, last: Date.now(), best: 0, sound: true }; }
+let G; try { G = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { G = fresh(); }
+G.gear = Object.assign(fresh().gear, G.gear || {});
+function save() { G.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} }
+const has = s => G.skills.includes(s);
+const $ = s => document.querySelector(s);
+function fmtR(n) { return n < 10 ? n.toLocaleString("de-DE", { maximumFractionDigits: 1 }) : fmt(n); }
+function fmt(n) { n = Math.floor(n); if (n < 1e4) return n.toLocaleString("de-DE"); const u = [[1e12, " Bio."], [1e9, " Mrd."], [1e6, " Mio."], [1e3, " Tsd."]]; for (const [v, s] of u) if (n >= v) return (n / v).toLocaleString("de-DE", { maximumFractionDigits: n / v < 100 ? 1 : 0 }) + s; return String(n); }
+function toast(t, ms = 2000) { document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
+function vib(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+const pond = () => PONDS.find(p => p.id === G.pond);
+/* ---- Werte ---- */
+const gearCost = id => { const g = GEAR.find(x => x[0] === id); return Math.ceil(g[4] * Math.pow(g[5], G.gear[id])); };
+const power = () => (1 + .3 * G.gear.rod);
+const reelTime = () => 4 + .4 * G.gear.line + (has("calm") ? 1.5 : 0);
+const valueMul = () => (1 + .1 * G.gear.stall) * (has("sakura") ? 1.25 : 1) * (1 + .02 * G.lanterns);
+const masteryLvl = id => { const c = (G.book[id] || {}).n || 0, eff = has("scholar") ? c * 2 : c; let l = 0; MASTERY.forEach((m, i) => { if (eff >= m) l = i; }); return l; };
+function helperRate() { // Münzen pro Sekunde durch Lehrlinge
+  const p = pond(), commons = p.fish.filter(f => f[2] === "common"), avg = commons.reduce((s, f) => s + f[3], 0) / commons.length;
+  return G.gear.helper * avg * .12 * valueMul() * (has("night") ? 1.5 : 1);
+}
+function addMoney(v) { G.money += v; G.total += v; }
+
+/* ---- Ton ---- */
+let AC = null;
+function beep(f = 600, d = .06, type = "sine", vol = .08) {
+  if (!G.sound) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.value = vol; o.connect(g); g.connect(AC.destination); const t = AC.currentTime; g.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d); } catch (e) {}
+}
+
+/* ================= Grafik ================= */
+function fishSVG(f, w = 120, h = 64) {
+  const [c1, c2] = f.col, eel = f.id === "silberaal", round = f.id === "mondfisch", cat = /wels/.test(f.id), leg = f.rar === "leg";
+  const body = eel ? `<path d="M10 32 Q40 18 70 30 T112 30 Q100 40 70 36 T10 34Z" fill="${c1}"/>`
+    : round ? `<ellipse cx="60" cy="32" rx="34" ry="26" fill="${c1}"/><path d="M60 6 L70 -8 L74 8Z M60 58 L70 72 L74 56Z" fill="${c2}"/>`
+    : `<path d="M14 32 C30 10 78 8 96 30 C78 54 30 54 14 32Z" fill="${c1}"/><path d="M92 32 L116 14 L110 32 L116 50Z" fill="${c2}"/><path d="M46 14 Q58 2 70 13Z" fill="${c2}" opacity=".85"/>`;
+  const spots = eel || round ? "" : `<ellipse cx="52" cy="26" rx="10" ry="6" fill="${c2}" opacity=".85"/><ellipse cx="72" cy="36" rx="7" ry="5" fill="${c2}" opacity=".8"/>`;
+  const whisk = cat ? `<path d="M22 34 Q10 44 4 46 M22 30 Q10 24 4 20" stroke="${c2}" stroke-width="2" fill="none"/>` : "";
+  return `<svg viewBox="0 -10 124 84" width="${w}" height="${h}">${leg ? `<ellipse cx="62" cy="32" rx="58" ry="34" fill="#ffe9a3" opacity=".45"/>` : ""}${body}${spots}${whisk}<circle cx="${eel ? 18 : 28}" cy="29" r="3" fill="#1d1d1d"/><circle cx="${eel ? 19 : 29}" cy="28" r="1" fill="#fff"/></svg>`;
+}
+function unknownSVG() { return `<svg viewBox="0 -10 124 84"><path d="M14 32 C30 10 78 8 96 30 C78 54 30 54 14 32Z" fill="#cdbf9f"/><path d="M92 32 L116 14 L110 32 L116 50Z" fill="#cdbf9f"/><text x="56" y="40" font-size="26" text-anchor="middle" fill="#fffaf0" font-weight="900">?</text></svg>`; }
+function sceneSVG(p) {
+  const night = p.id === "mond";
+  return `<svg class="bg" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[1]}"/></linearGradient>
+      <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.water[0]}"/><stop offset="1" stop-color="${p.water[1]}"/></linearGradient></defs>
+    <rect width="400" height="600" fill="url(#sky)"/>
+    ${night ? `<circle cx="300" cy="80" r="34" fill="#f6efc6"/><circle cx="60" cy="50" r="1.5" fill="#fff"/><circle cx="140" cy="90" r="1.2" fill="#fff"/><circle cx="220" cy="40" r="1.5" fill="#fff"/><circle cx="360" cy="150" r="1.2" fill="#fff"/>` : `<circle cx="310" cy="90" r="30" fill="#fff3d6" opacity=".9"/>`}
+    <path d="M0 210 L70 140 L120 180 L190 110 L260 175 L320 130 L400 190 L400 260 L0 260Z" fill="${night ? "#2a2c58" : "#9db3a8"}" opacity=".7"/>
+    <path d="M0 240 L60 200 L140 230 L220 190 L300 225 L400 200 L400 270 L0 270Z" fill="${night ? "#22244a" : "#7f9c8a"}"/>
+    ${p.id === "tempel" ? `<g transform="translate(250 185)" fill="#c8423a"><rect x="0" y="0" width="7" height="70"/><rect x="50" y="0" width="7" height="70"/><rect x="-12" y="-8" width="81" height="8" rx="3"/><rect x="-4" y="10" width="65" height="5"/></g>` : ""}
+    ${p.id === "bambus" ? `<g stroke="#5d8f4a" stroke-width="7" opacity=".85"><line x1="30" y1="270" x2="40" y2="60"/><line x1="60" y1="270" x2="64" y2="90"/><line x1="370" y1="270" x2="360" y2="70"/></g>` : ""}
+    <rect y="260" width="400" height="340" fill="url(#wat)"/>
+    <g stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"><path d="M40 320 q20 -6 40 0"/><path d="M250 360 q25 -7 50 0"/><path d="M120 430 q20 -6 40 0"/><path d="M300 470 q20 -6 40 0"/></g>
+    <g fill="#5f9a5a"><ellipse cx="80" cy="390" rx="26" ry="9"/><ellipse cx="330" cy="330" rx="20" ry="7"/></g><circle cx="88" cy="385" r="5" fill="#f7b7c8"/>
+    ${p.id === "dorf" || p.id === "tempel" ? `<g><circle cx="10" cy="150" r="70" fill="#f4b6c6" opacity=".9"/><circle cx="70" cy="110" r="50" fill="#f7c6d3" opacity=".9"/><rect x="18" y="160" width="12" height="110" fill="#6b4329"/></g>` : ""}
+    <g><rect x="-10" y="520" width="200" height="22" fill="#8a5a3b"/><rect x="-10" y="540" width="200" height="8" fill="#6b4329"/><rect x="20" y="540" width="10" height="70" fill="#6b4329"/><rect x="150" y="540" width="10" height="70" fill="#6b4329"/>
+      <rect x="150" y="470" width="8" height="52" fill="#4d2f1c"/><rect x="140" y="448" width="28" height="26" rx="5" fill="#c8423a"/><rect x="143" y="452" width="22" height="18" rx="4" fill="#ffd27a" opacity=".85"/></g>
+    <path d="M120 520 Q170 300 232 372" stroke="#3b2a1d" stroke-width="3" fill="none"/>
+  </svg>`;
+}
+
+/* ================= Navigation ================= */
+let TAB = "fish";
+const TABS = [["fish", "🎣", "Angeln"], ["shop", "🛒", "Ausrüstung"], ["skills", "🌸", "Fähigkeiten"], ["book", "📖", "Fischbuch"], ["ponds", "🏞️", "Teiche"]];
+function renderTop() { $("#money").textContent = fmt(G.money); $("#lanterns").textContent = `🏮 ${G.lanterns}`; $("#pondname").textContent = `${pond().name} ▾`; }
+function renderNav() { $("#nav").innerHTML = TABS.map(([id, i, l]) => `<button data-act="go" data-v="${id}" class="${TAB === id ? "on" : ""}"><span class="i">${i}</span>${l}</button>`).join(""); }
+function render() {
+  renderTop(); renderNav();
+  const m = $("#main");
+  if (TAB === "fish") { m.innerHTML = fishView(); mountScene(); }
+  else m.innerHTML = `<div class="page">${{ shop: shopView, skills: skillView, book: bookView, ponds: pondView }[TAB]()}</div>`;
+}
+const ACT = {};
+document.addEventListener("click", e => { const t = e.target.closest("[data-act]"); if (t && ACT[t.dataset.act]) { e.preventDefault(); ACT[t.dataset.act](t.dataset, t); } });
+ACT.go = d => { if (FS.state === "reel" || FS.state === "bite") return; if (FS.state === "wait") { clearTimers(); FS.state = "idle"; } if (FEST && d.v !== "fish") return toast("Erst das Angelfest beenden"); TAB = d.v; render(); };
+
+/* ================= Angeln ================= */
+const FS = { state: "idle", fish: null, prog: 0, t0: 0, dur: 0, timers: [], raf: 0 };
+let FEST = null; // laufendes Angelfest (Roguelike)
+function fishView() {
+  const p = pond(), rate = helperRate();
+  return `<div class="scene" id="scene">${sceneSVG(p)}<div id="fx"></div>
+    <div class="bobber" id="bobber"><svg viewBox="0 0 22 30" width="22" height="30"><circle cx="11" cy="17" r="9" fill="#fff"/><path d="M2 17 A9 9 0 0 0 20 17Z" fill="#c8423a"/><rect x="10" y="0" width="2" height="9" fill="#333"/></svg></div><div class="ripple" id="ripple"></div>
+    ${FEST ? `<div class="fest-hud"><span class="tag" id="festtime">⏱ ${Math.ceil(FEST.left)} s</span><span class="tag">🏮 Angelfest · ${fmt(FEST.score)}</span></div>`
+      : `<div class="idle-info"><span class="tag">${p.name}</span>${G.gear.helper ? `<span class="tag">👦 +${fmtR(rate)}/s</span>` : ""}</div>`}
+    <div class="hud" id="hud">${hudIdle()}</div></div>`;
+}
+function hudIdle() {
+  return `<div class="status">${FEST ? "Wirf aus, so oft du kannst!" : "Tippe auf Auswerfen"}<small>${FEST ? "Alle 3 Fänge darfst du einen Segen wählen" : `Kraft ×${power().toFixed(1)} · Zeit ${reelTime().toFixed(1)} s`}</small></div>
+    <button class="bigbtn" data-act="cast">🎣 Auswerfen</button>
+    ${FEST ? "" : `<button class="bigbtn gold" data-act="fest" style="padding:11px;font-size:1rem">🏮 Angelfest starten</button>`}`;
+}
+function mountScene() {
+  const sc = $("#scene"); if (!sc) return;
+  for (let i = 0; i < 9; i++) { const p = document.createElement("div"); p.className = "petal"; p.style.left = Math.random() * 110 + "%"; p.style.animationDuration = 7 + Math.random() * 7 + "s"; p.style.animationDelay = -Math.random() * 12 + "s"; sc.appendChild(p); }
+  const fishes = pond().fish.slice(0, 4);
+  fishes.forEach((f, i) => { const k = document.createElement("div"); k.className = "koi"; k.style.top = 48 + i * 7 + "%"; k.style.animationDuration = 14 + i * 5 + "s"; k.style.animationDelay = -i * 4 + "s"; k.innerHTML = fishSVG(FISH[f[0]], 60, 32).replace(/fill="#[0-9a-f]+"/gi, 'fill="rgba(20,40,50,.35)"'); sc.appendChild(k); });
+  if (FS.state !== "idle") resetFishing();
+}
+function clearTimers() { FS.timers.forEach(clearTimeout); FS.timers = []; cancelAnimationFrame(FS.raf); }
+function resetFishing() { clearTimers(); FS.state = "idle"; const b = $("#bobber"); if (b) b.className = "bobber"; const r = $("#ripple"); if (r) r.className = "ripple"; const h = $("#hud"); if (h) h.innerHTML = hudIdle(); const rl = $("#reel"); if (rl) rl.remove(); }
+ACT.cast = () => {
+  if (FS.state !== "idle") return;
+  FS.state = "wait"; beep(320, .12, "triangle");
+  $("#bobber").className = "bobber on"; $("#ripple").className = "ripple on";
+  $("#hud").innerHTML = `<div class="status">Warte auf einen Biss …<small>Geduld, gleich beißt einer an</small></div><button class="bigbtn wood" data-act="cancel">Einholen</button>`;
+  const wait = (1500 + Math.random() * 3000) * Math.pow(.9, G.gear.bait) * (FEST ? .6 : 1);
+  FS.timers.push(setTimeout(bite, wait));
+};
+ACT.cancel = () => resetFishing();
+function rollFish() {
+  const p = pond(), rm = (1 + .15 * G.gear.bait) * (FEST ? FEST.rareMul : 1);
+  const ws = p.fish.map(f => { let w = RAR_W[f[2]]; if (f[2] !== "common") w *= rm; if (f[2] === "leg" && has("charm")) w *= 2; return w; });
+  let r = Math.random() * ws.reduce((a, b) => a + b, 0); for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r <= 0) return FISH[p.fish[i][0]]; } return FISH[p.fish[0][0]];
+}
+function bite() {
+  FS.state = "bite"; FS.fish = rollFish(); vib([60, 40, 60]); beep(900, .08, "square", .05);
+  $("#bobber").className = "bobber on bite";
+  $("#hud").innerHTML = `<div class="status" style="background:#c8423a;color:#fff">❗ Biss! Schnell tippen!</div><button class="bigbtn" data-act="hook">Anschlagen!</button>`;
+  FS.timers.push(setTimeout(() => { if (FS.state === "bite") { toast("Zu langsam – der Fisch ist weg"); resetFishing(); } }, 1300 + G.gear.bait * 60));
+}
+ACT.hook = () => {
+  if (FS.state !== "bite") return; clearTimers(); FS.state = "reel"; FS.prog = 0; FS.t0 = performance.now();
+  const f = FS.fish, ml = masteryLvl(f.id);
+  FS.dur = (reelTime() + (FEST ? FEST.time : 0)) * 1000;
+  FS.need = 100; FS.per = 100 / (6 + f.str * 4.2) * power() * (1 + ml * .1) * (FEST ? FEST.powMul : 1);
+  FS.pull = f.str * 2.2; // Fisch zieht pro Sekunde zurück
+  const sc = $("#scene"), d = document.createElement("div"); d.className = "reel"; d.id = "reel";
+  d.innerHTML = `<div class="tapzone" id="tapzone"></div><div class="tapme">TIPPEN! TIPPEN!</div>
+    <div class="meter"><div class="lbl"><span>🎣 Einholen</span><span style="color:${RAR[f.rar][1]}">${f.rar === "common" ? "???" : RAR[f.rar][0] + "!"}</span></div><div class="bar" id="pbar"><i style="width:0%"></i></div>
+      <div class="lbl" style="margin:8px 0 6px"><span>⏳ Bevor er sich losreißt</span></div><div class="bar time" id="tbar"><i style="width:100%"></i></div></div>`;
+  sc.appendChild(d); $("#hud").innerHTML = "";
+  $("#tapzone").addEventListener("pointerdown", tap);
+  FS.last = performance.now(); FS.raf = requestAnimationFrame(reelLoop);
+};
+function tap(e) {
+  if (FS.state !== "reel") return;
+  let add = FS.per, crit = has("crit") && Math.random() < .1; if (crit) add *= 3;
+  FS.prog = Math.min(100, FS.prog + add); beep(500 + FS.prog * 4, .03, "sine", .04); vib(8);
+  const sp = document.createElement("div"); sp.className = "splash"; sp.textContent = crit ? "KRAFT!" : "+"; const r = $("#scene").getBoundingClientRect();
+  sp.style.left = ((e && e.clientX ? e.clientX - r.left : r.width / 2) - 10) + "px"; sp.style.top = ((e && e.clientY ? e.clientY - r.top : r.height / 2) - 20) + "px"; $("#scene").appendChild(sp); setTimeout(() => sp.remove(), 600);
+  if (FS.prog >= 100) finishReel(true);
+}
+function reelLoop(now) {
+  if (FS.state !== "reel") return;
+  const dt = (now - FS.last) / 1000; FS.last = now;
+  FS.prog = Math.max(0, FS.prog - FS.pull * dt);
+  const left = 1 - (now - FS.t0) / FS.dur;
+  const pb = $("#pbar i"), tb = $("#tbar i"); if (pb) pb.style.width = FS.prog + "%"; if (tb) tb.style.width = Math.max(0, left * 100) + "%";
+  if (left <= 0) return finishReel(has("net") && FS.prog >= 80);
+  FS.raf = requestAnimationFrame(reelLoop);
+}
+function finishReel(ok) {
+  FS.state = "result"; cancelAnimationFrame(FS.raf);
+  const rl = $("#reel"); if (rl) rl.remove(); $("#bobber").className = "bobber"; $("#ripple").className = "ripple";
+  if (!ok) { beep(200, .25, "sawtooth", .05); vib(200); toast("Der Fisch hat sich losgerissen!"); resetFishing(); return; }
+  landFish(FS.fish);
+}
+function landFish(f) {
+  const ml = masteryLvl(f.id);
+  // Größe & Sterne: Meisterschaft macht Fänge größer und hochwertiger
+  const size = f.kg * (0.55 + Math.random() * .7 + ml * .08) * (Math.random() < .05 ? 1.6 : 1);
+  let st = 0; const starBoost = ml * .5 + (has("omamori") ? 1 : 0) + (FEST ? FEST.star : 0);
+  for (let i = 0; i < 4; i++) if (Math.random() < .28 + starBoost * .08) st++;
+  st = Math.min(4, st);
+  let count = 1; if ((has("double") && Math.random() < .12) || (FEST && Math.random() < FEST.dbl)) count = 2;
+  const value = f.val * (size / f.kg) * STAR_MULT[st] * valueMul() * count * (FEST ? FEST.valMul : 1);
+  const e = G.book[f.id] || { n: 0, best: 0, stars: -1 }, isNew = !e.n, oldMl = ml;
+  e.n += count; e.best = Math.max(e.best, size); e.stars = Math.max(e.stars, st); G.book[f.id] = e; G.catches += count;
+  const newMl = masteryLvl(f.id);
+  if (FEST) FEST.score += value; else addMoney(value);
+  save(); renderTop(); beep(880, .1); setTimeout(() => beep(1320, .12), 90); vib(40);
+  showCatch(f, size, st, value, count, isNew, newMl > oldMl ? newMl : 0);
+}
+function showCatch(f, size, st, value, count, isNew, mastUp) {
+  const [rn, rc] = RAR[f.rar];
+  $("#ov").innerHTML = `<div class="ov" data-act="catch-ok"><div class="modal">
+    <span class="rarity" style="background:${rc}">${rn}</span>${isNew ? `<span class="newbadge">NEU!</span>` : ""}
+    <div class="fishbig">${fishSVG(f, 180, 100)}</div><h3>${count > 1 ? "2× " : ""}${f.name}</h3>
+    <div class="stars">${"★".repeat(st + 1)}${"☆".repeat(4 - st)}</div>
+    <div class="statrow"><div><b>${size < 1 ? Math.round(size * 1000) + " g" : size.toFixed(2).replace(".", ",") + " kg"}</b><small>Gewicht</small></div><div><b>${FEST ? "+" + fmt(value) : fmt(value)}</b><small>${FEST ? "Festpunkte" : "Münzen"}</small></div></div>
+    ${mastUp ? `<p style="color:#4aa86b;font-weight:800">🎓 Meisterschaft Stufe ${mastUp}! Diese Art wird leichter, größer und wertvoller.</p>` : ""}
+    <button class="bigbtn" style="margin-top:6px">Weiter</button></div></div>`;
+}
+ACT["catch-ok"] = () => {
+  $("#ov").innerHTML = ""; resetFishing();
+  if (FEST) { FEST.n++; const h = document.querySelector(".fest-hud .tag:last-child"); if (h) h.textContent = `🏮 Angelfest · ${fmt(FEST.score)}`; if (FEST.n % 3 === 0 && FEST.left > 0) offerBoon(); }
+};
+
+/* ---- Angelfest (Roguelike-Modus) ---- */
+let FEST_TIMER = 0;
+ACT.fest = () => {
+  $("#ov").innerHTML = `<div class="ov"><div class="modal"><div style="font-size:3rem">🏮</div><h3>Angelfest</h3>
+    <p>Du hast <b>60 Sekunden</b>. Fang so viel du kannst! Nach jedem 3. Fang wählst du einen von drei zufälligen Segen – jeder Durchgang ist anders.</p>
+    <p class="muted">Am Ende gibt es <b>Laternen</b> 🏮. Jede Laterne macht alle Fische dauerhaft 2 % wertvoller. Bisher bester Durchgang: ${fmt(G.best)}</p>
+    <div class="row2"><button class="bigbtn wood" data-act="close-ov">Abbrechen</button><button class="bigbtn" data-act="fest-go">Los!</button></div></div></div>`;
+};
+ACT["close-ov"] = () => { $("#ov").innerHTML = ""; };
+ACT["fest-go"] = () => {
+  $("#ov").innerHTML = ""; FEST = { left: 60, score: 0, n: 0, valMul: 1, powMul: 1, time: 0, rareMul: 1, star: 0, dbl: 0, boons: [] };
+  render(); clearInterval(FEST_TIMER);
+  FEST_TIMER = setInterval(() => {
+    if (!FEST || FS.state === "result" || $("#ov").innerHTML) return; // Zeit stoppt in Fenstern
+    FEST.left -= .25; const t = $("#festtime"); if (t) t.textContent = `⏱ ${Math.max(0, Math.ceil(FEST.left))} s`;
+    if (FEST.left <= 0 && (FS.state === "idle" || FS.state === "wait")) endFest();
+  }, 250);
+};
+function offerBoon() {
+  const pick = [...BOONS].sort(() => Math.random() - .5).slice(0, 3);
+  FEST.offer = pick;
+  $("#ov").innerHTML = `<div class="ov"><div class="modal"><h3>Wähle einen Segen</h3><p class="muted">Gilt bis zum Ende des Festes</p>
+    <div class="boons">${pick.map((b, i) => `<button class="boon" data-act="boon" data-i="${i}"><span>${b[0]}</span><div><b>${b[1]}</b><br><small class="muted">${b[2]}</small></div></button>`).join("")}</div></div></div>`;
+}
+ACT.boon = d => { const b = FEST.offer[+d.i]; b[3](FEST); FEST.boons.push(b[0]); $("#ov").innerHTML = ""; toast(`${b[0]} ${b[1]}`); const t = $("#festtime"); if (t) t.textContent = `⏱ ${Math.ceil(FEST.left)} s`; };
+function endFest() {
+  clearInterval(FEST_TIMER); resetFishing();
+  const sc = FEST.score, lan = FEST.n ? Math.max(1, Math.floor(Math.sqrt(sc / (pond().fish[0][3] * 3)))) : 0, coins = sc * .5;
+  G.lanterns += lan; addMoney(coins); const rec = sc > G.best; if (rec) G.best = sc; save();
+  const boons = FEST.boons.join(" "); FEST = null; render();
+  $("#ov").innerHTML = `<div class="ov"><div class="modal"><div style="font-size:3rem">🎆</div><h3>Das Fest ist vorbei!</h3>${rec ? `<span class="newbadge">Neuer Rekord!</span>` : ""}
+    <div class="statrow"><div><b>${fmt(sc)}</b><small>Festpunkte</small></div><div><b>+${lan} 🏮</b><small>Laternen</small></div><div><b>+${fmt(coins)}</b><small>Münzen</small></div></div>
+    ${boons ? `<p class="muted">Deine Segen: ${boons}</p>` : ""}<button class="bigbtn" data-act="close-ov">Super!</button></div></div>`;
+}
+
+/* ================= Ausrüstung ================= */
+function shopView() {
+  return `<h2>Ausrüstung</h2>${GEAR.map(([id, ico, name, desc, , , eff]) => { const c = gearCost(id), l = G.gear[id];
+    return `<div class="card up"><div class="ico">${ico}</div><div class="grow"><b>${name}<span class="lvl">Stufe ${l}</span></b><small>${desc}</small><small style="color:#4aa86b;font-weight:700">${eff(l)} → ${eff(l + 1)}</small></div>
+      <button class="buy" data-act="buy" data-id="${id}" ${G.money < c ? "disabled" : ""}><span class="coin"></span>${fmt(c)}</button></div>`; }).join("")}
+    ${G.gear.helper ? `<p class="muted" style="text-align:center">Deine Lehrlinge verdienen gerade ${fmtR(helperRate())} Münzen pro Sekunde am ${pond().name}.</p>` : ""}`;
+}
+ACT.buy = d => { const c = gearCost(d.id); if (G.money < c) return; G.money -= c; G.gear[d.id]++; save(); beep(700, .08); render(); };
+
+/* ================= Fähigkeiten ================= */
+function skillView() {
+  return `<h2>Fähigkeiten</h2><p class="muted" style="margin:-6px 2px 8px">Einmal kaufen, für immer behalten. Jede Reihe schaltet sich von oben nach unten frei.</p>
+    ${SKILLS.map(([br, list]) => `<div class="branch">${br}</div><div class="skills">${list.map(([id, ico, name, desc, cost, req]) => { const own = has(id), lock = req && !has(req);
+      return `<div class="skill ${own ? "owned" : ""} ${lock ? "locked" : ""}"><span class="si">${ico}</span><b>${name}</b><small>${desc}</small>
+        ${own ? `<small style="color:#4aa86b;font-weight:800">✓ Gelernt</small>` : lock ? `<small>🔒 Erst „${SKILL[req][2]}“</small>` : `<button class="buy" data-act="skill" data-id="${id}" ${G.money < cost ? "disabled" : ""} style="min-width:0;padding:7px 9px;font-size:.8rem"><span class="coin"></span>${fmt(cost)}</button>`}</div>`; }).join("")}</div>`).join("")}`;
+}
+ACT.skill = d => { const s = SKILL[d.id]; if (has(d.id) || G.money < s[4] || (s[5] && !has(s[5]))) return; G.money -= s[4]; G.skills.push(d.id); save(); beep(1000, .12); toast(`${s[1]} ${s[2]} gelernt!`); render(); };
+
+/* ================= Fischbuch ================= */
+let BOOKP = null;
+function bookView() {
+  const all = Object.values(FISH), got = all.filter(f => (G.book[f.id] || {}).n).length;
+  const bp = BOOKP || G.pond;
+  return `<h2>Fischbuch <span class="muted" style="font-size:.95rem">${got} / ${all.length}</span></h2>
+    <div class="seg">${PONDS.map(p => `<button class="${bp === p.id ? "on" : ""}" data-act="bookp" data-v="${p.id}" style="font-size:.78rem">${{ dorf: "Dorf", bambus: "Bambus", tempel: "Tempel", berg: "Berg", mond: "Mond" }[p.id]}</button>`).join("")}</div>
+    <div class="fishgrid">${PONDS.find(p => p.id === bp).fish.map(x => { const f = FISH[x[0]], e = G.book[f.id], ml = masteryLvl(f.id);
+      return e && e.n ? `<button class="fcell rar-${f.rar}" data-act="fishinfo" data-id="${f.id}">${fishSVG(f, 100, 44)}<b>${f.name}</b><div class="stars">${"★".repeat(e.stars + 1)}</div><div class="mast">${[1, 2, 3, 4, 5].map(i => `<i class="${ml >= i ? "on" : ""}"></i>`).join("")}</div></button>`
+        : `<div class="fcell unknown rar-${f.rar}">${unknownSVG()}<b>???</b><small class="muted">${RAR[f.rar][0]}</small></div>`; }).join("")}</div>
+    <p class="muted" style="text-align:center;font-size:.85rem;margin-top:14px">Grüne Balken = Meisterschaft. Je öfter du eine Art fängst, desto leichter, größer und wertvoller wird sie.</p>`;
+}
+ACT.bookp = d => { BOOKP = d.v; render(); };
+ACT.fishinfo = d => {
+  const f = FISH[d.id], e = G.book[f.id], ml = masteryLvl(f.id), next = MASTERY[ml + 1];
+  $("#ov").innerHTML = `<div class="ov" data-act="close-ov"><div class="modal"><span class="rarity" style="background:${RAR[f.rar][1]}">${RAR[f.rar][0]}</span>
+    <div class="fishbig">${fishSVG(f, 180, 100)}</div><h3>${f.name}</h3><p class="muted" style="margin:0">${PONDS.find(p => p.id === f.pond).name}</p>
+    <div class="statrow"><div><b>${e.n}</b><small>gefangen</small></div><div><b>${e.best < 1 ? Math.round(e.best * 1000) + " g" : e.best.toFixed(2).replace(".", ",") + " kg"}</b><small>Rekord</small></div><div><b class="stars">${"★".repeat(e.stars + 1)}</b><small>beste Qualität</small></div></div>
+    <p><b>Meisterschaft ${ml} / 5</b><br><small class="muted">${next ? `Noch ${Math.ceil((next - e.n * (has("scholar") ? 2 : 1)) / (has("scholar") ? 2 : 1))} Fänge bis Stufe ${ml + 1}` : "Gemeistert! 🎓"}</small></p>
+    <button class="bigbtn">Schließen</button></div></div>`;
+};
+
+/* ================= Teiche ================= */
+function pondView() {
+  return `<h2>Teiche</h2>${PONDS.map(p => { const un = G.unlocked.includes(p.id), cur = G.pond === p.id, got = p.fish.filter(f => (G.book[f[0]] || {}).n).length;
+    return `<div class="card pond ${cur ? "cur" : ""}" ${un ? `data-act="setpond" data-id="${p.id}"` : ""}><div class="pv">${sceneSVG(p).replace('class="bg"', 'width="72" height="56"')}</div>
+      <div style="flex:1;min-width:0"><b>${p.name}</b>${cur ? `<span class="lvl">Hier</span>` : ""}<br><small class="muted">${p.desc}</small><br><small class="muted">${un ? `🐟 ${got} / ${p.fish.length} entdeckt` : ""}</small></div>
+      ${un ? "" : `<button class="buy" data-act="unlock" data-id="${p.id}" ${G.money < p.cost ? "disabled" : ""}><span class="coin"></span>${fmt(p.cost)}</button>`}</div>`; }).join("")}`;
+}
+ACT.setpond = d => { if (G.pond === d.id) return; G.pond = d.id; save(); TAB = "fish"; render(); toast(`Willkommen am ${pond().name}!`); };
+ACT.unlock = d => { const p = PONDS.find(x => x.id === d.id); if (G.money < p.cost) return; G.money -= p.cost; G.unlocked.push(p.id); G.pond = p.id; save(); beep(1200, .15); TAB = "fish"; render(); toast(`${p.name} freigeschaltet! Neue Fische warten.`, 2600); };
+
+/* ================= Leerlauf & Offline ================= */
+function offlineGain() {
+  const away = Math.min((Date.now() - (G.last || Date.now())) / 1000, (has("night") ? 24 : 8) * 3600);
+  if (away > 60 && G.gear.helper) {
+    const gain = helperRate() * away; addMoney(gain); save();
+    const h = Math.floor(away / 3600), m = Math.floor(away % 3600 / 60);
+    $("#ov").innerHTML = `<div class="ov" data-act="close-ov"><div class="modal"><div style="font-size:3rem">👦🎣</div><h3>Willkommen zurück!</h3>
+      <p>Deine Lehrlinge haben in ${h ? h + " Std. " : ""}${m} Min. für dich geangelt.</p><div class="statrow"><div><b>+${fmt(gain)}</b><small>Münzen</small></div></div><button class="bigbtn">Danke!</button></div></div>`;
+  }
+}
+let lastTick = performance.now();
+setInterval(() => { const now = performance.now(), dt = (now - lastTick) / 1000; lastTick = now; if (G.gear.helper) { addMoney(helperRate() * dt); renderTop(); if (TAB === "shop" || TAB === "skills" || TAB === "ponds") refreshBuyButtons(); } }, 500);
+function refreshBuyButtons() { document.querySelectorAll(".buy").forEach(b => { const id = b.dataset.id; let c = null; if (b.dataset.act === "buy") c = gearCost(id); else if (b.dataset.act === "skill") c = SKILL[id][4]; else if (b.dataset.act === "unlock") c = PONDS.find(p => p.id === id).cost; if (c != null) b.disabled = G.money < c; }); }
+setInterval(save, 5000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { offlineGain(); renderTop(); } });
+// Am PC: Leertaste = Auswerfen / Anschlagen / Einholen
+document.addEventListener("keydown", e => { if (e.code !== "Space" && e.code !== "Enter") return; e.preventDefault(); const o = $("#ov .ov"); if (o) { if (o.dataset.act) o.click(); else { const b = o.querySelector("button[data-act=close-ov]:last-child, button[data-act=fest-go]"); if (b) b.click(); } return; } if (TAB !== "fish") return; if (FS.state === "idle") ACT.cast(); else if (FS.state === "bite") ACT.hook(); else if (FS.state === "reel") tap(null); });
+
+/* ================= Start ================= */
+if (!G.catches && !G.money) setTimeout(() => {
+  $("#ov").innerHTML = `<div class="ov"><div class="modal"><div style="font-size:3rem">🎣🌸</div><h3>Willkommen am Koi-Teich</h3>
+    <p style="text-align:left">1. Tippe <b>Auswerfen</b> und warte auf den Biss.<br>2. Wenn der Schwimmer zuckt: <b>Anschlagen!</b><br>3. Dann <b>schnell tippen</b>, bis der grüne Balken voll ist – bevor die Zeit abläuft.</p>
+    <p class="muted" style="text-align:left">Mit Münzen kaufst du bessere Ausrüstung, lernst Fähigkeiten und schaltest neue Teiche frei. Am PC geht alles auch mit der Leertaste.</p><button class="bigbtn" data-act="close-ov">Los geht's</button></div></div>`;
+}, 300);
+render(); offlineGain();
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
