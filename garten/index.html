@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Wildwuchs</title>
+<meta name="theme-color" content="#0f1f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0f1f14;--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.1);--line:rgba(255,255,255,.1);--txt:#eef6ea;--dim:#a8bca5;--leaf:#5fd07a;--leaf2:#2e9e52;--gold:#ffd35a;--sky:#7ec8ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% -10%,#24422c,var(--bg) 60%);color:var(--txt);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{height:100%;display:flex;flex-direction:column;max-width:1280px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+#hud{display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
+#money{flex:1;min-width:0}
+#coins{font-size:25px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rate{font-size:12.5px;color:var(--dim);font-weight:700}
+.pill{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
+#lvl{position:relative;overflow:hidden;min-width:74px;justify-content:center}
+#lvl i{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--leaf),#c6ff8a);transition:width .3s}
+#menuBtn{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:17px}
+#main{flex:1;min-height:0;display:flex;flex-direction:column}
+#gardenWrap{position:relative;flex:0 0 auto;padding:4px 12px 6px}
+#garden{position:relative;margin:0 auto;display:grid;gap:6px;padding:10px;border-radius:22px;background:linear-gradient(180deg,#3b2a1c,#2b1d13);box-shadow:inset 0 0 0 2px #4d3622,0 14px 40px rgba(0,0,0,.35);touch-action:manipulation}
+.bed{position:relative;aspect-ratio:1;border-radius:14px;background:radial-gradient(circle at 50% 40%,#6b4a2e,#4a3120);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.06);display:grid;place-items:center;overflow:visible;cursor:pointer;transition:transform .12s}
+.bed:active{transform:scale(.94)}
+.bed .pl{font-size:calc(var(--bs) * .55);line-height:1;transition:transform .3s;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));pointer-events:none}
+.bed .ring{position:absolute;inset:4px;pointer-events:none}
+.bed.ready .pl{animation:bob 1.2s ease-in-out infinite}
+.bed.ready{box-shadow:inset 0 0 0 2px rgba(150,255,170,.55),0 0 14px rgba(120,255,150,.35)}
+.bed.gold{box-shadow:inset 0 0 0 2px var(--gold),0 0 18px rgba(255,210,90,.7)}
+.bed.gold .pl{filter:drop-shadow(0 0 8px #ffd35a) sepia(.6) saturate(2.5) hue-rotate(-10deg)}
+.bed.rainbow{box-shadow:inset 0 0 0 2px #fff,0 0 22px rgba(255,120,255,.8);animation:rb 2s linear infinite}
+.bed.rainbow .pl{animation:bob 1s ease-in-out infinite,hue 2s linear infinite}
+@keyframes rb{to{filter:hue-rotate(360deg)}}
+@keyframes hue{to{filter:hue-rotate(360deg) drop-shadow(0 0 8px #fff)}}
+.bed.empty::after{content:"+";position:absolute;font-size:22px;color:rgba(255,255,255,.18);font-weight:900}
+.bed .snail,.bed .mole{position:absolute;font-size:calc(var(--bs) * .42);z-index:2;pointer-events:none}
+.bed .snail{right:2px;bottom:0;animation:crawl 2s ease-in-out infinite}
+.bed .mole{animation:pop .35s cubic-bezier(.2,.9,.3,1.4),bob 1s .35s infinite}
+.bed .bee{position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 2px rgba(255,210,90,.25)}
+@keyframes bob{50%{transform:translateY(-4px) scale(1.05)}}
+@keyframes crawl{50%{transform:translateX(-5px)}}
+@keyframes pop{from{transform:scale(0)}}
+#fxc{position:absolute;inset:0;pointer-events:none;z-index:5}
+#toolbar{display:flex;gap:6px;align-items:center;padding:6px 12px 0;overflow-x:auto;scrollbar-width:none}
+#toolbar::-webkit-scrollbar{display:none}
+.tool{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:7px 11px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:13px}
+.tool.on{background:linear-gradient(135deg,var(--leaf),var(--leaf2));border-color:transparent;color:#062}
+.tool .e{font-size:18px}
+#actives{display:flex;gap:8px;justify-content:center;padding:8px 12px 0}
+.ab{position:relative;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.16),rgba(0,0,0,.35));border:1px solid var(--line);display:grid;place-items:center;font-size:23px}
+.ab svg{position:absolute;inset:-3px;width:58px;height:58px;transform:rotate(-90deg);pointer-events:none}
+.ab .cdt{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;background:rgba(0,0,0,.7);padding:1px 6px;border-radius:99px;pointer-events:none}
+.ab.ready{box-shadow:0 0 0 2px var(--leaf),0 0 18px rgba(95,208,122,.6);animation:breathe 1.8s infinite}
+.ab .k{position:absolute;top:-4px;left:-2px;font-size:9px;font-weight:800;opacity:.5}
+@keyframes breathe{50%{transform:scale(1.06)}}
+#buffs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:4px 12px 0;min-height:4px}
+.buff{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;background:var(--card2);border:1px solid var(--line)}
+#combo{position:absolute;right:18px;top:12px;font-weight:900;font-size:14px;color:var(--gold);text-shadow:0 2px 6px rgba(0,0,0,.6);opacity:0;transition:opacity .3s;z-index:6;pointer-events:none}
+#hint{text-align:center;font-size:13px;font-weight:700;color:#d6f5c9;padding:6px 16px 0;min-height:22px}
+#panelWrap{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:8px}
+#tabs{display:flex;gap:6px;padding:0 12px}
+.tab{position:relative;flex:1;padding:9px 4px;border-radius:13px;font-weight:800;font-size:13px;color:var(--dim)}
+.tab.on{background:var(--card2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
+.tab[hidden]{display:none}
+.tab .bd{position:absolute;top:1px;right:8%;min-width:17px;height:17px;border-radius:9px;background:linear-gradient(135deg,#ffcf5a,#ff9d2a);color:#3a2000;font-size:10.5px;line-height:17px;padding:0 5px}
+#panel{flex:1;overflow-y:auto;padding:8px 12px calc(16px + env(safe-area-inset-bottom))}
+.card{display:flex;align-items:center;gap:12px;padding:11px 12px;margin-bottom:8px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.card.buy{cursor:pointer}
+.card.can{background:linear-gradient(120deg,rgba(95,208,122,.16),rgba(255,255,255,.04));border-color:rgba(120,230,140,.4)}
+.card.lock{opacity:.45}
+.card .ic{font-size:28px;width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:14px;background:rgba(0,0,0,.2)}
+.card .tx{flex:1;min-width:0}
+.card .nm{font-weight:800;font-size:15px}
+.card .ds{font-size:12px;color:var(--dim);line-height:1.3;margin-top:1px}
+.card .rgt{text-align:right}
+.card .lv{font-size:12px;font-weight:800;color:var(--leaf)}
+.card .cost{margin-top:3px;font-size:13px;font-weight:900;color:var(--gold);white-space:nowrap}
+.card:not(.can) .cost{color:#8d9a86}
+.stars{color:var(--gold);font-size:11px;letter-spacing:1px}
+.sec{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:800;margin:14px 4px 8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:14px;font-weight:900;font-size:14px;background:linear-gradient(135deg,var(--leaf),var(--leaf2));color:#032a10;box-shadow:0 6px 18px rgba(60,180,90,.3)}
+.btn.gold{background:linear-gradient(135deg,#ffe07a,#ffab2e);color:#3a2000}
+.btn.ghost{background:var(--card2);box-shadow:none;color:var(--txt);border:1px solid var(--line)}
+.btn[disabled]{filter:grayscale(.9) brightness(.6);cursor:default}
+.empty{color:var(--dim);text-align:center;padding:20px 10px;font-size:14px;line-height:1.5}
+/* Skills */
+.sp{text-align:center;font-weight:900;font-size:15px;margin:4px 0 10px}
+.sp b{color:var(--gold);font-size:20px}
+.tree{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.br h4{margin:0 0 6px;text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.sk{position:relative;padding:9px 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:center;margin-bottom:8px;cursor:pointer}
+.sk .i{font-size:24px}
+.sk .n{font-size:11.5px;font-weight:800;line-height:1.2;margin-top:2px}
+.sk .d{font-size:10.5px;color:var(--dim);line-height:1.25;margin-top:3px;min-height:26px}
+.sk .r{display:flex;gap:3px;justify-content:center;margin-top:5px}
+.sk .r i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.15)}
+.sk.can{border-color:var(--gold);box-shadow:0 0 12px rgba(255,210,90,.35)}
+.sk.locked{opacity:.4}
+.sk.locked .d::after{content:attr(data-req);display:block;color:#ffb3a0}
+/* Pakete */
+.packs{display:flex;gap:8px}
+.packs .btn{flex:1;flex-direction:column;gap:1px;padding:12px 6px}
+.packs .btn small{font-size:11px;font-weight:800;opacity:.85}
+.pity{font-size:11.5px;color:var(--dim);text-align:center;margin:8px 0}
+.coll{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.sc{padding:10px 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:center}
+.sc .i{font-size:30px}
+.sc .n{font-size:11.5px;font-weight:800;margin-top:3px}
+.sc.locked{opacity:.35}.sc.locked .i{filter:grayscale(1) brightness(.5)}
+/* Ziel */
+.goal{padding:18px;border-radius:22px;text-align:center;background:linear-gradient(160deg,rgba(120,230,150,.16),rgba(255,220,120,.1));border:1px solid rgba(160,240,170,.35);margin-bottom:12px}
+.goal .big{font-size:54px}
+.goal h3{margin:4px 0;font-size:18px}
+.goal p{margin:6px 0 12px;color:var(--dim);font-size:13px;line-height:1.45}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),#c6ff8a);transition:width .3s}
+.stat{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+/* Overlays */
+#ov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(5,15,8,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:18px}
+#ov.on{display:flex;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.modal{width:100%;max-width:420px;max-height:90vh;overflow:auto;padding:22px;border-radius:24px;background:linear-gradient(180deg,#1f3a26,#132a19);border:1px solid rgba(140,230,150,.25);text-align:center}
+.modal h2{margin:6px 0;font-size:22px}
+.modal p{color:var(--dim);font-size:14px;line-height:1.5}
+.modal .big{font-size:56px}
+.modal .btn{width:100%;margin-top:10px}
+#packOv{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 40%,rgba(30,70,40,.95),rgba(4,12,6,.97));padding:20px}
+#packOv.on{display:flex}
+#packCards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:600px;perspective:900px}
+.pc{width:100px;height:140px;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1.2)}
+.pc.flip{transform:rotateY(180deg)}
+.pc>div{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;text-align:center}
+.pc .back{background:repeating-linear-gradient(45deg,#2c5a36 0 8px,#224a2b 8px 16px);border:2px solid #3e7a4a;font-size:32px}
+.pc .front{transform:rotateY(180deg);background:linear-gradient(180deg,#1f3a26,#12261a);border:2px solid var(--rc);box-shadow:0 0 20px var(--rc)}
+.pc .front .i{font-size:38px}
+.pc .front .n{font-size:11px;font-weight:800;margin-top:4px}
+.pc .front .rr{font-size:9.5px;font-weight:900;color:var(--rc);text-transform:uppercase;margin-top:3px}
+.pc .front .tag{position:absolute;top:5px;right:5px;font-size:8.5px;font-weight:900;padding:2px 4px;border-radius:6px;background:var(--rc);color:#102}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;padding:11px 16px;border-radius:16px;font-weight:800;font-size:14px;text-align:center;background:rgba(20,45,26,.95);border:1px solid rgba(140,230,150,.4);box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tin .3s cubic-bezier(.2,.9,.3,1.3);pointer-events:none;max-width:92%}
+.toast.gold{background:linear-gradient(135deg,#ffe07a,#ffab2e);color:#3a2000;border:0}
+.toast small{display:block;font-size:11.5px;opacity:.85;margin-top:2px;font-weight:700}
+@keyframes tin{from{transform:translate(-50%,20px);opacity:0}}
+@media (max-width:600px){.pc{width:calc((100vw - 64px)/5);height:calc((100vw - 64px)/5*1.45)}.pc .front .i{font-size:24px}.pc .front .n{font-size:9px}.pc .front .rr{font-size:7.5px}.pc .front .tag{font-size:7px}.pc .back{font-size:20px}}
+@media (min-width:900px){#main{flex-direction:row;gap:14px;padding:0 12px 12px}#gardenCol{flex:1;display:flex;flex-direction:column;justify-content:center}#panelWrap{flex:0 0 430px;margin-top:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div id="money"><div id="coins">0 🪙</div><div id="rate">0 Taler/s</div></div>
+    <div class="pill" id="lvl">⭐ <span id="lvN">1</span><i></i></div>
+    <div class="pill" id="clv">🍀 <span id="clN">0</span></div>
+    <button id="menuBtn" data-a="menu" aria-label="Menü">⚙️</button>
+  </div>
+  <div id="main">
+    <div id="gardenCol">
+      <div id="gardenWrap"><div id="garden"></div><canvas id="fxc"></canvas><div id="combo"></div></div>
+      <div id="hint"></div>
+      <div id="toolbar"></div>
+      <div id="buffs"></div>
+      <div id="actives"></div>
+    </div>
+    <div id="panelWrap">
+      <div id="tabs">
+        <button class="tab on" data-a="tab" data-t="s">Laden</button>
+        <button class="tab" data-a="tab" data-t="k" id="tabK">Skills<span class="bd" id="bdK" hidden></span></button>
+        <button class="tab" data-a="tab" data-t="p" id="tabP">Samen<span class="bd" id="bdP" hidden></span></button>
+        <button class="tab" data-a="tab" data-t="z">Ziel<span class="bd" id="bdZ" hidden></span></button>
+      </div>
+      <div id="panel"></div>
+    </div>
+  </div>
+</div>
+<div id="ov"></div>
+<div id="packOv"><div id="packCards"></div><button class="btn" id="packBtn" data-a="packClose">Weiter</button></div>
+<script src="game.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+function fmtT(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} Std. ${m} Min.` : m ? `${m} Min. ${s % 60} Sek.` : `${s} Sek.`; }
+function toast(h, cls = "", ms = 2600) { document.querySelectorAll(".toast").forEach(t => t.remove()); const d = document.createElement("div"); d.className = "toast " + cls; d.innerHTML = h; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
+function vib(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+let AC = null; function ac() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return AC; }
+function tone(f, d = .08, type = "sine", vol = .045) { if (!G.sound) return; const a = ac(); if (!a) return; try { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d); } catch (e) {} }
+const chime = (b = 660) => [0, 4, 7, 12].forEach((s, i) => setTimeout(() => tone(b * Math.pow(2, s / 12), .2, "sine", .045), i * 70));
+
+/* ---------- Effekte ---------- */
+const fc = $("#fxc"), fx = fc.getContext("2d"); let FW = 0, FH = 0;
+const PART = [], TXT = [];
+function sizeFx() { const r = $("#gardenWrap").getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); FW = r.width; FH = r.height; fc.width = FW * d; fc.height = FH * d; fc.style.width = FW + "px"; fc.style.height = FH + "px"; fx.setTransform(d, 0, 0, d, 0, 0); }
+function bedCenter(i) { const el = $("#garden").children[i]; if (!el) return { x: FW / 2, y: FH / 2 }; const a = el.getBoundingClientRect(), w = $("#gardenWrap").getBoundingClientRect(); return { x: a.left - w.left + a.width / 2, y: a.top - w.top + a.height / 2 }; }
+function burst(x, y, n, cols, sp = 120, life = .8, grav = 160) { for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, v = sp * (.3 + Math.random()); PART.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: life * (.6 + Math.random() * .6), max: life, col: cols[k % cols.length], r: 2 + Math.random() * 2.5, g: grav }); } if (PART.length > 400) PART.splice(0, PART.length - 400); }
+function ftext(t, x, y, col = "#fff", size = 15) { TXT.push({ t, x, y, col, size, life: 1.1, max: 1.1 }); if (TXT.length > 30) TXT.shift(); }
+function drawFx(dt) {
+  fx.clearRect(0, 0, FW, FH);
+  for (let i = PART.length - 1; i >= 0; i--) { const p = PART[i]; p.life -= dt; if (p.life <= 0) { PART.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; fx.globalAlpha = Math.min(1, p.life / p.max * 1.5); fx.fillStyle = p.col; fx.beginPath(); fx.arc(p.x, p.y, p.r, 0, 7); fx.fill(); }
+  fx.globalAlpha = 1;
+  for (let i = TXT.length - 1; i >= 0; i--) { const t = TXT[i]; t.life -= dt; if (t.life <= 0) { TXT.splice(i, 1); continue; } t.y -= 40 * dt; const a = Math.min(1, t.life / t.max * 2), sc = 1 + Math.max(0, t.life - t.max + .12) * 3; fx.globalAlpha = a; fx.font = `900 ${t.size * sc}px ui-rounded,system-ui,sans-serif`; fx.textAlign = "center"; fx.lineWidth = 4; fx.strokeStyle = "rgba(10,30,15,.85)"; fx.strokeText(t.t, t.x, t.y); fx.fillStyle = t.col; fx.fillText(t.t, t.x, t.y); }
+  fx.globalAlpha = 1;
+}
+
+/* ---------- Garten ---------- */
+let MODE = "harvest", SEED = "kresse";
+function stageIco(b) { const p = PL[b.p]; if (!p.grow) return p.ico; const k = b.ready ? 1 : b.t / p.grow; return k < .34 ? "🌱" : k < .67 ? (p.id === "kresse" ? "🌱" : "🌿") : p.ico; }
+function buildGarden() {
+  const g = $("#garden"), s = G.size; const maxW = Math.min(innerWidth >= 900 ? 640 : innerWidth - 24, (innerHeight >= 900 ? 560 : innerHeight * (innerWidth >= 900 ? .7 : .42)) );
+  const bs = Math.floor((maxW - 20 - (s - 1) * 6) / s); g.style.gridTemplateColumns = `repeat(${s}, ${bs}px)`; g.style.setProperty("--bs", bs + "px");
+  g.innerHTML = G.beds.map((b, i) => `<div class="bed" data-a="bed" data-i="${i}"><span class="pl"></span><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="rgba(150,255,170,.85)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="113" transform="rotate(-90 20 20)"/></svg></div>`).join("");
+  g.dataset.n = G.beds.length; setTimeout(sizeFx, 0);
+}
+function renderGarden() {
+  const g = $("#garden"); if (+g.dataset.n !== G.beds.length) buildGarden();
+  G.beds.forEach((b, i) => {
+    const el = g.children[i], pl = el.firstChild, ring = el.querySelector("circle");
+    const ic = b.p ? stageIco(b) : ""; if (pl.textContent !== ic) pl.textContent = ic;
+    const p = b.p && PL[b.p], grow = p && p.grow;
+    ring.style.strokeDashoffset = grow && !b.ready ? 113 * (1 - b.t / p.grow) : 113;
+    el.className = "bed" + (!b.p ? " empty" : "") + (b.ready ? " ready" : "") + (b.ready && b.mut === 1 ? " gold" : "") + (b.ready && b.mut === 2 ? " rainbow" : "");
+    const hasS = !!el.querySelector(".snail"); if (b.snail && !hasS) el.insertAdjacentHTML("beforeend", '<span class="snail">🐌</span>'); if (!b.snail && hasS) el.querySelector(".snail").remove();
+    const hasM = !!el.querySelector(".mole"), m = G.mole && G.mole.bed === i; if (m && !hasM) el.insertAdjacentHTML("beforeend", '<span class="mole">🦡</span>'); if (!m && hasM) el.querySelector(".mole").remove();
+  });
+}
+function renderToolbar() {
+  const list = PLANTS.filter(p => unlocked(p));
+  const key = MODE + SEED + list.map(p => p.id).join();
+  const tb = $("#toolbar"); if (tb.dataset.k === key) return; tb.dataset.k = key;
+  tb.innerHTML = `<button class="tool ${MODE === "harvest" ? "on" : ""}" data-a="mode" data-m="harvest"><span class="e">✋</span>Ernten</button>` + list.map(p => `<button class="tool ${MODE === "plant" && SEED === p.id ? "on" : ""}" data-a="seed" data-id="${p.id}" title="${p.name}"><span class="e">${p.ico}</span>${p.name}</button>`).join("");
+}
+function hintText() {
+  if (G.harvests === 0) return "👆 Tippe auf die reife Kresse, um sie zu ernten";
+  if (G.beds.filter(b => b.p).length < 3) return "🌱 Wähle unten eine Pflanze und tippe auf freie Beete";
+  if (G.level < 2) return "Ernte weiter, um Level 2 zu erreichen";
+  if (MODE === "plant") return `Pflanzmodus: Tippe auf Beete, um ${PL[SEED].ico} ${PL[SEED].name} zu pflanzen`;
+  if (G.level >= 5 && !G.beds.some(b => b.p === "sonne")) return "🌻 Tipp: Sonnenblumen lassen ihre Nachbarn schneller wachsen";
+  if (G.level >= 8 && !G.beds.some(b => b.p === "biene")) return "🐝 Tipp: Bienenstöcke machen ihre Nachbarn wertvoller";
+  return "";
+}
+
+/* ---------- Hooks ---------- */
+HOOK.harvest = (i, v, mut, manual, dbl, cl) => {
+  const c = bedCenter(i); const col = mut === 2 ? ["#ff6bd6", "#6bd0ff", "#fff36b", "#7dff8a"] : mut === 1 ? ["#ffd35a", "#fff1b0"] : ["#8fe39f", "#d9ffc4", "#b07a4a"];
+  burst(c.x, c.y, mut ? 40 : manual ? 9 : 4, col, mut ? 200 : 110);
+  ftext("+" + fmt(v) + (dbl ? " ×2" : ""), c.x, c.y - 10, mut === 1 ? "#ffd35a" : mut === 2 ? "#ffb3f2" : "#e8ffe0", mut ? 22 : manual ? 15 : 12);
+  if (manual) tone(520 + Math.min(G.combo, 20) * 25, .07, "triangle", .04);
+  if (mut === 1) { chime(780); vib(30); } if (mut === 2) { chime(520); setTimeout(() => chime(1040), 200); toast("🌈 REGENBOGEN-ERNTE!<small>×100 Wert · +" + cl + " 🍀</small>", "gold"); vib([40, 30, 60]); }
+};
+HOOK.ready = (i, mut) => { if (mut) { const c = bedCenter(i); burst(c.x, c.y, 16, mut === 2 ? ["#ff6bd6", "#6bd0ff", "#fff36b"] : ["#ffd35a"], 90); tone(mut === 2 ? 1320 : 990, .15, "sine", .03); } };
+HOOK.level = (L, c) => { chime(660); toast(`⭐ Level ${L}!<small>+1 Skillpunkt · +${c} 🍀${newAt(L)}</small>`, "gold", 3400); const g = $("#gardenWrap").getBoundingClientRect(); burst(FW / 2, FH / 2, 60, ["#ffd35a", "#8fe39f", "#fff"], 260, 1.1); };
+function newAt(L) { const n = PLANTS.filter(p => p.lv === L).map(p => p.ico + " " + p.name); ACTIVES.filter(a => a.lv === L).forEach(a => n.push(a.ico + " " + a.name)); if (GRID_LV[4] === L || GRID_LV[5] === L || GRID_LV[6] === L) n.push("🟫 größerer Garten"); if (L === 2) n.push("🌳 Skills"); if (L === 3) n.push("🎁 Samentüten, 🧙 Zwerge"); if (L === 6) n.push("🟤 Bodenqualität"); return n.length ? "<br>Neu: " + n.join(", ") : ""; }
+HOOK.active = (a, res) => {
+  tone(300, .3, "triangle", .05);
+  if (a.id === "regen") { for (let k = 0; k < 40; k++) setTimeout(() => burst(Math.random() * FW, 0, 2, ["#7ec8ff", "#c9e8ff"], 30, 1.2, 900), k * 20); toast("⛈️ Gewitter!<small>Alles ist sofort reif</small>"); }
+  if (a.id === "bienen") { burst(FW / 2, FH / 2, 70, ["#ffd35a", "#2a2a2a"], 260, 1.2, 0); toast(`🐝 Bienenschwarm!<small>${res.n} Beete geerntet · +${fmt(res.sum)} 🪙</small>`, "gold"); }
+  if (a.id === "dung") { burst(FW / 2, FH, 50, ["#8b5a2b", "#c6ff8a"], 260, 1, 200); toast("💩 Wunderdünger!<small>30 Sekunden ×3 Wert</small>"); }
+  if (a.id === "mond") { toast("🌕 Vollmond!<small>25 Sekunden ×10 Mutationschance</small>", "gold"); }
+};
+HOOK.mole = (i, res) => { const c = bedCenter(i); burst(c.x, c.y, 30, ["#c8a27a", "#ffd35a"], 160); chime(880); toast(res.kind === "clover" ? `🦡 Der Dachs hat was gefunden!<small>+${res.n} 🍀</small>` : `🦡 Der Dachs hat was gefunden!<small>+${fmt(res.n)} 🪙</small>`, "gold"); };
+HOOK.moleSpawn = () => tone(700, .12, "square", .02);
+HOOK.snail = (i, v) => { const c = bedCenter(i); burst(c.x, c.y, 10, ["#a0d8a0"], 80); ftext("🐌 weg! +" + fmt(v), c.x, c.y - 14, "#d6f5c9", 13); tone(400, .1); };
+HOOK.snailSpawn = () => {};
+HOOK.pack = res => showPack(res);
+HOOK.grid = n => { chime(520); toast(`🟫 Der Garten wächst!<small>Jetzt ${n}×${n} Beete</small>`, "gold"); buildGarden(); };
+HOOK.skill = s => { tone(880, .12); };
+HOOK.tree = () => { chime(440); toast("🌳 Der Weltenbaum ist gepflanzt!<small>Er wächst in 60 Sekunden heran</small>", "gold", 4000); };
+HOOK.end = () => { save(); setTimeout(showEnd, 600); };
+HOOK.upgrade = id => tone(600, .08); HOOK.gnome = () => chime(600); HOOK.soil = () => tone(500, .1);
+HOOK.plant = (i) => { const c = bedCenter(i); burst(c.x, c.y, 5, ["#b07a4a", "#8fe39f"], 60, .5); };
+
+/* ---------- Panel ---------- */
+let TAB = "s", pKey = "";
+function renderPanel(force) {
+  const P = $("#panel"); let key = TAB;
+  if (TAB === "s") key += PLANTS.filter(unlocked).map(p => p.id).join() + G.level + "|" + G.size + "|" + G.gnome;
+  if (TAB === "k") key += JSON.stringify(G.skills) + G.sp;
+  if (TAB === "p") key += JSON.stringify(G.stars);
+  if (TAB === "z") key += finaleOpen() + "|" + G.tree;
+  if (force || key !== pKey) { pKey = key; P.innerHTML = buildPanel(); }
+  P.querySelectorAll("[data-c]").forEach(el => el.classList.toggle("can", +el.dataset.c <= G.coins));
+  if (TAB === "s") P.querySelectorAll("[data-up]").forEach(el => { const id = el.dataset.up, c = upCost(id); el.dataset.c = c; el.querySelector(".cost").textContent = plv(id) >= PLV_MAX ? "MAX" : fmt(c); el.querySelector(".lv").textContent = `Stufe ${plv(id)}/${PLV_MAX}`; el.querySelector(".val").textContent = `${fmt(plantValue(id))} pro Ernte`; el.classList.toggle("can", plv(id) < PLV_MAX && c <= G.coins); });
+  if (TAB === "p") { const b1 = P.querySelector("[data-a=pack1]"), b10 = P.querySelector("[data-a=pack10]"); if (b1) b1.disabled = G.clover < PACK_COST; if (b10) b10.disabled = G.clover < PACK_COST * 9; const pt = P.querySelector(".pity"); if (pt) pt.textContent = `Episch garantiert in ${10 - G.pityE} · Legendär garantiert in ${40 - G.pityL} Tüten`; }
+  if (TAB === "z") { const b = P.querySelector(".goal .bar i"); if (b) b.style.width = Math.min(100, G.tree ? G.tree * 100 : G.coins / finaleCost() * 100) + "%"; const f = P.querySelector(".goal .fv"); if (f) f.textContent = G.tree ? `Wächst … ${Math.floor(G.tree * 100)} %` : `${fmt(G.coins)} / ${fmt(finaleCost())} 🪙`; const btn = P.querySelector("[data-a=finale]"); if (btn) btn.disabled = G.coins < finaleCost(); }
+}
+function buildPanel() {
+  if (TAB === "s") {
+    let h = "";
+    const n = nextGrid(); if (n) h += gridOk() ? `<div class="card buy" data-a="grid" data-c="${GRID_COST[n]}"><div class="ic">🟫</div><div class="tx"><div class="nm">Garten vergrößern</div><div class="ds">Auf ${n}×${n} Beete (${n * n - G.size * G.size} neue)</div></div><div class="rgt"><div class="cost">${fmt(GRID_COST[n])}</div></div></div>` : `<div class="card lock"><div class="ic">🟫</div><div class="tx"><div class="nm">Garten vergrößern</div><div class="ds">Ab Level ${GRID_LV[n]}</div></div></div>`;
+    if (G.level >= 3) h += G.gnome < 10 ? `<div class="card buy" data-a="gnome" data-c="${gnomeCost()}"><div class="ic">🧙</div><div class="tx"><div class="nm">Gartenzwerg ${G.gnome ? "verbessern" : "einstellen"}</div><div class="ds">${G.gnome ? `Erntet Reifes nach ${gnomeDelay().toFixed(1)} s` : "Erntet reife Pflanzen automatisch (75 % Wert)"}</div><div class="lv">Stufe ${G.gnome}/10</div></div><div class="rgt"><div class="cost">${fmt(gnomeCost())}</div></div></div>` : "";
+    if (G.level >= 6) h += `<div class="card buy" data-a="soil" data-c="${soilCost()}"><div class="ic">🟤</div><div class="tx"><div class="nm">Bodenqualität</div><div class="ds">Alle Pflanzen +20 % Wert (gerade ×${soilMul().toFixed(2)})</div><div class="lv">Stufe ${G.soil}</div></div><div class="rgt"><div class="cost">${fmt(soilCost())}</div></div></div>`;
+    h += `<div class="sec">Sorten veredeln</div>`;
+    PLANTS.filter(p => unlocked(p) && p.grow).forEach(p => h += `<div class="card buy" data-a="up" data-up="${p.id}"><div class="ic">${p.ico}</div><div class="tx"><div class="nm">${p.name} ${stars(p.id) ? `<span class="stars">${"★".repeat(stars(p.id))}</span>` : ""}</div><div class="ds val"></div><div class="lv"></div></div><div class="rgt"><div class="cost"></div></div></div>`);
+    const nx = PLANTS.filter(p => p.lv > G.level).sort((a, b) => a.lv - b.lv)[0]; if (nx) h += `<div class="card lock"><div class="ic">🔒</div><div class="tx"><div class="nm">${nx.name}</div><div class="ds">Ab Level ${nx.lv}</div></div></div>`;
+    return h;
+  }
+  if (TAB === "k") {
+    let h = `<div class="sp">Skillpunkte: <b>${G.sp}</b></div><div class="tree">`;
+    BRANCHES.forEach((b, bi) => { h += `<div class="br"><h4 style="color:${b.col}">${b.name}</h4>`; SKILLS.filter(s => s.br === bi).forEach(s => { const r = sk(s.id), lock = s.req && sk(s.req[0]) < s.req[1]; h += `<div class="sk ${skillOk(s) ? "can" : ""} ${lock ? "locked" : ""}" data-a="learn" data-id="${s.id}" data-req="${lock ? `Braucht ${SK[s.req[0]].name} ${s.req[1]}` : ""}"><div class="i">${s.ico}</div><div class="n">${s.name}</div><div class="d">${s.d(Math.max(1, r))}</div><div class="r">${Array.from({ length: s.max }, (_, k) => `<i style="${k < r ? `background:${b.col}` : ""}"></i>`).join("")}</div></div>`; }); h += `</div>`; });
+    h += `</div><button class="btn ghost" style="width:100%;margin-top:6px" data-a="respec">Skills zurücksetzen (10 🍀)</button>`;
+    return h;
+  }
+  if (TAB === "p") {
+    let h = `<div class="packs"><button class="btn" data-a="pack1">Samentüte<small>${PACK_COST} 🍀</small></button><button class="btn gold" data-a="pack10">10 Tüten<small>${PACK_COST * 9} 🍀 · 1 gratis</small></button></div><div class="pity"></div><p style="font-size:12px;color:var(--dim);text-align:center;margin:0 0 8px">Jede Tüte gibt einer Sorte einen ★. Jeder Stern: +40 % Wert. Manche Sorten gibt es nur hier.</p>`;
+    RAR.slice().reverse().forEach(r => { h += `<div class="sec" style="color:${r.col}">${r.name} · ${r.w} %</div><div class="coll">`; PLANTS.filter(p => p.r === r.id).forEach(p => { const s = stars(p.id), have = unlocked(p) || s; h += `<div class="sc ${have ? "" : "locked"}" style="${s ? `border-color:${r.col}` : ""}"><div class="i">${p.ico}</div><div class="n">${have ? p.name : "???"}</div><div class="stars">${"★".repeat(s)}${"☆".repeat(STAR_MAX - s)}</div></div>`; }); h += `</div>`; });
+    return h;
+  }
+  if (TAB === "z") {
+    let h = "";
+    if (G.tree) h += `<div class="goal"><div class="big">🌳</div><h3>Der Weltenbaum wächst</h3><div class="bar"><i></i></div><div class="fv" style="font-size:12px;color:var(--dim)"></div></div>`;
+    else if (finaleOpen()) h += `<div class="goal"><div class="big">🌰✨</div><h3>Der Samen des Weltenbaums</h3><p>Pflanze den größten Baum der Welt. Nachbar Klaus wird nie wieder über deinen Rasen lästern.</p><div class="bar"><i></i></div><div class="fv" style="font-size:12px;color:var(--dim);margin-bottom:10px"></div><button class="btn gold" data-a="finale">Weltenbaum pflanzen</button></div>`;
+    else h += `<div class="goal" style="opacity:.75"><div class="big">🔒🌳</div><h3>Das große Ziel: der Weltenbaum</h3><p>Erreiche Level ${CFG.finLv}. Dann kannst du den Samen des Weltenbaums kaufen.</p><div class="bar"><i style="width:${G.level / CFG.finLv * 100}%"></i></div></div>`;
+    h += `<div class="sec">Gartenbuch</div>` + statRows();
+    return h;
+  }
+}
+function statRows() { return [["Ernten", fmt(G.harvests)], ["Goldene Ernten", G.golden], ["Regenbogen-Ernten", G.rainbow], ["Dachs-Funde", G.moles], ["Samentüten", G.pulls], ["Taler insgesamt", fmt(G.coinsTot)], ["Spielzeit", fmtT(G.t)]].map(r => `<div class="stat"><span>${r[0]}</span><b>${r[1]}</b></div>`).join(""); }
+function renderActives() {
+  const box = $("#actives"), list = ACTIVES.filter(actOpen);
+  if (box.children.length !== list.length) box.innerHTML = list.map((a, k) => `<button class="ab" data-a="act" data-id="${a.id}" title="${a.name}: ${a.desc}">${a.ico}<svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="4"/><circle class="rg" cx="29" cy="29" r="26" fill="none" stroke="#5fd07a" stroke-width="4" stroke-linecap="round" stroke-dasharray="163.4"/></svg><span class="k">${k + 1}</span><span class="cdt"></span></button>`).join("");
+  list.forEach((a, k) => { const el = box.children[k], cd = G.cd[a.id] || 0; el.querySelector(".rg").style.strokeDashoffset = 163.4 * cd / (a.cd * cdMul()); el.querySelector(".cdt").textContent = cd > 0 ? Math.ceil(cd) + "s" : ""; el.classList.toggle("ready", cd <= 0); });
+  const b = []; if (G.t < G.dungUntil) b.push(`💩 ×3 Wert · ${Math.ceil(G.dungUntil - G.t)}s`); if (G.t < G.mondUntil) b.push(`🌕 ×10 Mutation · ${Math.ceil(G.mondUntil - G.t)}s`);
+  $("#buffs").innerHTML = b.map(x => `<span class="buff">${x}</span>`).join("");
+}
+let shown = 0;
+function renderHud(dt) {
+  shown += (G.coins - shown) * Math.min(1, dt * 10); if (Math.abs(G.coins - shown) < 1) shown = G.coins;
+  $("#coins").textContent = fmt(shown) + " 🪙"; $("#rate").textContent = "≈ " + fmt(incomeRate()) + " Taler/s";
+  $("#lvN").textContent = G.level; $("#lvl i").style.width = (G.xp / lvNeed() * 100) + "%"; $("#clN").textContent = G.clover;
+  $("#tabK").hidden = G.level < 2; $("#tabP").hidden = G.level < 3;
+  const bd = (s, n) => { const e = $(s); e.hidden = !n; e.textContent = n; };
+  bd("#bdK", G.sp); bd("#bdP", Math.floor(G.clover / PACK_COST)); bd("#bdZ", finaleOpen() && !G.tree && G.coins >= finaleCost() ? 1 : 0);
+  const c = $("#combo"); if (G.combo > 1 && G.t - G.comboT < 1.3) { c.style.opacity = 1; c.textContent = `Combo ×${comboMul().toFixed(2)}`; } else c.style.opacity = 0;
+  const h = hintText(); if ($("#hint").textContent !== h) $("#hint").textContent = h;
+}
+
+/* ---------- Samentüten ---------- */
+function showPack(res) {
+  const box = $("#packCards"); box.innerHTML = "";
+  res.forEach(r => { const rr = RAR.find(x => x.id === r.p.r), d = document.createElement("div"); d.className = "pc"; d.style.setProperty("--rc", rr.col); d.innerHTML = `<div class="back">🌱</div><div class="front"><div class="tag">${r.refund ? "+" + r.refund + "🍀" : r.isNew ? "NEU" : "★" + r.stars}</div><div class="i">${r.p.ico}</div><div class="n">${r.p.name}</div><div class="rr">${rr.name}</div></div>`; box.appendChild(d); });
+  $("#packOv").classList.add("on"); $("#packBtn").style.visibility = "hidden"; let delay = 300;
+  res.forEach((r, k) => { const rare = { c: 0, r: 1, e: 2, l: 3 }[r.p.r]; delay += rare >= 2 ? 600 : 220; setTimeout(() => { box.children[k].classList.add("flip"); tone(420 + rare * 180, .12, "triangle"); if (rare >= 2) chime(rare === 3 ? 520 : 700); if (rare === 3) vib([50, 30, 80]); }, delay); });
+  setTimeout(() => $("#packBtn").style.visibility = "visible", delay + 400);
+}
+
+/* ---------- Overlays ---------- */
+function ov(h) { $("#ov").innerHTML = `<div class="modal">${h}</div>`; $("#ov").classList.add("on"); }
+function closeOv() { $("#ov").classList.remove("on"); }
+function showIntro() { ov(`<div class="big">🏡🌱</div><h2>Wildwuchs</h2><p>Oma hat dir ihren verwilderten Garten vermacht. Nebenan wohnt Nachbar Klaus, und der hält dich für einen hoffnungslosen Fall.</p><p><b>Dein Ziel:</b> Mach daraus den prächtigsten Garten der Welt. Und pflanz am Ende den Weltenbaum.</p><button class="btn" data-a="close">Los geht's</button>`); }
+function showEnd() { ov(`<div class="big">🌳✨</div><h2>Der Weltenbaum steht.</h2><p>Er ist so groß, dass Nachbar Klaus jetzt im Schatten wohnt. Für immer.<br><b>Dein Garten ist der schönste der Welt.</b></p>${statRows()}<button class="btn gold" data-a="restart">Neuen Garten anlegen</button><button class="btn ghost" data-a="close">Garten bestaunen</button>`); }
+function showMenu() { ov(`<div class="big">📖</div><h2>Gartenbuch</h2>${statRows()}<button class="btn ghost" data-a="sound">${G.sound ? "🔊 Ton an" : "🔇 Ton aus"}</button><button class="btn ghost" data-a="reset">🗑️ Spielstand löschen</button><button class="btn" data-a="close">Zurück in den Garten</button><p style="font-size:12px">PC: 1–4 = Spezialaktionen · E = Ernten-Modus</p>`); }
+
+/* ---------- Eingaben ---------- */
+const A = {
+  bed: (e, el) => { const i = +el.dataset.i, b = G.beds[i];
+    if (G.mole && G.mole.bed === i) { tapMole(); return; }
+    if (b.snail) { tapSnail(i); return; }
+    if (MODE === "plant") { if (b.p !== SEED) plant(i, SEED); return; }
+    if (b.ready) { harvest(i, true); vib(8); return; }
+    if (!b.p) { const best = PLANTS.filter(p => unlocked(p)).pop(); MODE = "plant"; SEED = SEED && unlocked(PL[SEED]) ? SEED : best.id; plant(i, SEED); renderToolbar(); return; }
+  },
+  mode: () => { MODE = "harvest"; renderToolbar(); },
+  seed: (e, el) => { if (MODE === "plant" && SEED === el.dataset.id) MODE = "harvest"; else { MODE = "plant"; SEED = el.dataset.id; } renderToolbar(); },
+  act: (e, el) => { const a = ACT[el.dataset.id]; if (!useActive(a.id)) toast(`${a.ico} ${a.name}<small>${a.desc}</small>`, "", 1600); },
+  tab: (e, el) => { TAB = el.dataset.t; document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b === el)); renderPanel(true); $("#panel").scrollTop = 0; },
+  up: (e, el) => { upgradePlant(el.dataset.up); renderPanel(); },
+  grid: () => { buyGrid(); renderPanel(true); }, gnome: () => { buyGnome(); renderPanel(true); }, soil: () => { buySoil(); renderPanel(true); },
+  learn: (e, el) => { if (!learn(el.dataset.id)) tone(150, .08, "square", .03); renderPanel(true); },
+  respec: () => { if (respec()) toast("🔄 Skills zurückgesetzt"); renderPanel(true); },
+  pack1: () => openPack(1), pack10: () => openPack(10),
+  packClose: () => { $("#packOv").classList.remove("on"); renderPanel(true); },
+  finale: () => { buyFinale(); renderPanel(true); },
+  menu: () => showMenu(), close: () => closeOv(),
+  sound: () => { G.sound = !G.sound; showMenu(); },
+  reset: () => ov(`<div class="big">🗑️</div><h2>Alles löschen?</h2><p>Der ganze Garten wird umgegraben. Für immer.</p><button class="btn" data-a="resetOk">Ja, alles löschen</button><button class="btn ghost" data-a="close">Abbrechen</button>`),
+  resetOk: () => { G = freshState(); save(); shown = 0; closeOv(); buildGarden(); renderPanel(true); showIntro(); },
+  restart: () => A.resetOk(),
+};
+document.addEventListener("pointerdown", e => { const el = e.target.closest("[data-a=bed]"); if (!el) return; e.preventDefault(); A.bed(e, el); });
+document.addEventListener("click", e => { const el = e.target.closest("[data-a]"); if (!el || el.dataset.a === "bed" || el.disabled) return; A[el.dataset.a] && A[el.dataset.a](e, el); });
+document.addEventListener("keydown", e => {
+  if ($("#packOv").classList.contains("on")) { if (["Space", "Enter", "Escape"].includes(e.code) && $("#packBtn").style.visibility !== "hidden") { e.preventDefault(); A.packClose(); } return; }
+  if ($("#ov").classList.contains("on")) { if (["Space", "Enter", "Escape"].includes(e.code)) { e.preventDefault(); const b = $("#ov [data-a=close]") || $("#ov .btn"); b && b.click(); } return; }
+  if (e.key >= "1" && e.key <= "4") { const a = ACTIVES.filter(actOpen)[+e.key - 1]; a && useActive(a.id); }
+  if (e.key === "e" || e.key === "E") A.mode();
+});
+addEventListener("resize", () => { buildGarden(); });
+
+/* ---------- Loop ---------- */
+let last = performance.now(), uiT = 0, saveT = 0;
+function loop(now) {
+  const dt = Math.min(.25, (now - last) / 1000); last = now;
+  update(dt); drawFx(dt); renderHud(dt);
+  uiT += dt; if (uiT > .12) { uiT = 0; renderGarden(); renderToolbar(); renderPanel(); renderActives(); }
+  saveT += dt; if (saveT > 8) { saveT = 0; save(); }
+  requestAnimationFrame(loop);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { const r = offline(); r && offMsg(r); last = performance.now(); } });
+addEventListener("pagehide", save);
+function offMsg(r) { if (r.coins < 1) return; ov(`<div class="big">🌙</div><h2>Während du weg warst</h2><p>Deine Zwerge haben ${fmtT(r.away)} weitergearbeitet (mit halber Kraft).</p><p style="font-size:22px;font-weight:900;color:#e8ffe0">+${fmt(r.coins)} 🪙</p><button class="btn" data-a="close">Zurück in den Garten</button>`); }
+
+load(); buildGarden(); shown = G.coins; renderPanel(true);
+const off = offline(); if (off) offMsg(off); else if (!G.harvests) showIntro();
+if (G.ended) setTimeout(showEnd, 400);
+requestAnimationFrame(loop);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
