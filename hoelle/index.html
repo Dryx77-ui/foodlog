@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Hölle GmbH</title>
+<meta name="theme-color" content="#140406">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0d0305;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--line:rgba(255,255,255,.09);--txt:#f6ece8;--dim:#b99e97;--fire:#ff6a2b;--fire2:#ff2d3d;--gold:#ffc24a;--sulf:#f3e04f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{position:relative;height:100%;display:flex;flex-direction:column;max-width:1280px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+/* HUD */
+#hud{display:flex;align-items:center;gap:10px;padding:10px 14px 8px}
+#soulsBox{flex:1;min-width:0}
+#souls{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.05;background:linear-gradient(180deg,#fff,#ffcfb8);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#souls small{font-size:14px;color:var(--dim);-webkit-text-fill-color:var(--dim);font-weight:600;margin-left:4px}
+#sps{font-size:12.5px;color:var(--dim);font-weight:600;margin-top:2px}
+#sps b{color:#ffb08a}
+.pill{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap}
+#sulfur{color:var(--sulf)}
+#menuBtn{width:38px;height:38px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:18px}
+#act{font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:#ff9a72;font-weight:800;margin-bottom:2px}
+/* Main */
+#main{flex:1;min-height:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:0 0 44%;min-height:250px;overflow:hidden;border-radius:22px;margin:0 10px;background:#1a0407;box-shadow:inset 0 0 0 1px rgba(255,120,80,.12),0 20px 50px rgba(0,0,0,.4);touch-action:manipulation}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#buffs{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.buff{padding:5px 10px;border-radius:99px;font-size:12px;font-weight:800;background:rgba(0,0,0,.45);border:1px solid rgba(255,160,90,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:pop .25s}
+.buff.rage{border-color:#ff3d2e;color:#ffd1c4;box-shadow:0 0 18px rgba(255,60,40,.5)}
+.buff.frenzy{border-color:var(--gold);color:#ffe7a8;box-shadow:0 0 18px rgba(255,190,70,.5)}
+#actives{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
+.ab{position:relative;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.14),rgba(0,0,0,.55));border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;font-size:25px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:transform .12s}
+.ab:active{transform:scale(.92)}
+.ab svg{position:absolute;inset:-3px;width:64px;height:64px;transform:rotate(-90deg);pointer-events:none}
+.ab .cdt{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;background:rgba(0,0,0,.75);padding:1px 6px;border-radius:99px;pointer-events:none}
+.ab.ready{box-shadow:0 0 0 2px var(--fire),0 0 22px rgba(255,106,43,.75);animation:breathe 1.6s infinite}
+.ab .k{position:absolute;top:-4px;left:-2px;font-size:9px;font-weight:800;opacity:.55;pointer-events:none}
+.ab .au{position:absolute;top:-5px;right:-4px;font-size:8.5px;font-weight:900;background:#2fd27a;color:#052;padding:1px 4px;border-radius:6px;pointer-events:none}
+@keyframes breathe{50%{transform:scale(1.07)}}
+#golden{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;display:none;place-items:center;font-size:34px;background:radial-gradient(circle,rgba(255,210,90,.55),rgba(255,180,40,0) 70%);filter:drop-shadow(0 0 12px #ffcf4a);z-index:3}
+#golden.on{display:grid;animation:wob 1s infinite}
+@keyframes wob{50%{transform:scale(1.15) rotate(8deg)}}
+#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:12px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(0,0,0,.45);pointer-events:none;white-space:nowrap;transition:opacity .5s}
+/* Panel */
+#panelWrap{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:10px}
+#tabs{display:flex;gap:6px;padding:0 10px}
+.tab{position:relative;flex:1;padding:10px 4px;border-radius:14px;font-weight:800;font-size:13px;color:var(--dim);background:transparent;transition:.2s}
+.tab.on{background:var(--glass2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
+.tab .bd{position:absolute;top:2px;right:8%;min-width:18px;height:18px;border-radius:9px;background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;font-size:10.5px;line-height:18px;padding:0 5px;box-shadow:0 0 10px rgba(255,80,40,.6)}
+#buyN{display:flex;gap:6px;padding:8px 10px 0}
+#buyN button{flex:1;padding:6px;border-radius:10px;background:var(--glass);border:1px solid var(--line);font-weight:800;font-size:12.5px;color:var(--dim)}
+#buyN button.on{background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;border-color:transparent}
+#panel{flex:1;overflow-y:auto;padding:8px 10px calc(16px + env(safe-area-inset-bottom));scrollbar-width:thin}
+.card{position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;margin-bottom:8px;border-radius:18px;background:var(--glass);border:1px solid var(--line);overflow:hidden;transition:transform .1s,background .2s}
+.card.buy{cursor:pointer}
+.card.buy:active{transform:scale(.985)}
+.card.can{background:linear-gradient(120deg,rgba(255,106,43,.14),rgba(255,255,255,.04));border-color:rgba(255,120,70,.35)}
+.card.lock{opacity:.45}
+.card .ic{font-size:30px;width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:14px;background:rgba(0,0,0,.25)}
+.card .tx{flex:1;min-width:0}
+.card .nm{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .ds{font-size:12px;color:var(--dim);line-height:1.3;margin-top:1px}
+.card .rt{font-size:11.5px;color:#ffb08a;font-weight:700;margin-top:3px}
+.card .rgt{text-align:right;flex:0 0 auto}
+.card .own{font-size:22px;font-weight:900;line-height:1}
+.card .cost{margin-top:4px;font-size:12.5px;font-weight:800;color:var(--gold);white-space:nowrap}
+.card:not(.can) .cost{color:#a07a70}
+.msbar{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--fire),var(--gold));border-radius:0 3px 0 0;transition:width .3s}
+.mslbl{font-size:10.5px;color:var(--dim);font-weight:700;margin-top:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:14px;font-weight:900;font-size:14px;background:linear-gradient(135deg,var(--fire),var(--fire2));color:#fff;box-shadow:0 6px 20px rgba(255,60,40,.35)}
+.btn.gold{background:linear-gradient(135deg,#ffd35a,#ff9a1f);color:#3b1d00;box-shadow:0 6px 20px rgba(255,170,40,.35)}
+.btn.ghost{background:var(--glass2);box-shadow:none;border:1px solid var(--line)}
+.btn[disabled]{filter:grayscale(.8) brightness(.6);cursor:default}
+.sec{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:800;margin:14px 4px 8px}
+.empty{color:var(--dim);text-align:center;padding:24px 10px;font-size:14px;line-height:1.5}
+/* Gacha */
+.gachaTop{display:flex;gap:8px;margin-bottom:6px}
+.gachaTop .btn{flex:1;flex-direction:column;gap:2px;padding:12px 8px}
+.gachaTop .btn small{font-size:11px;opacity:.85;font-weight:800}
+.pity{font-size:11.5px;color:var(--dim);text-align:center;margin:6px 0 4px}
+.coll{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.sc{position:relative;padding:10px 6px 8px;border-radius:14px;background:var(--glass);border:1px solid var(--line);text-align:center;min-height:118px}
+.sc .i{font-size:30px}
+.sc .n{font-size:11px;font-weight:800;line-height:1.2;margin-top:4px;min-height:26px}
+.sc .e{font-size:10px;color:var(--dim);margin-top:3px;line-height:1.2}
+.sc .pips{display:flex;gap:3px;justify-content:center;margin-top:5px}
+.sc .pips i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15)}
+.sc.locked{opacity:.35}
+.sc.locked .i{filter:grayscale(1) brightness(.4)}
+/* Quests */
+.q{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--glass);border:1px solid var(--line);margin-bottom:8px}
+.q .t{flex:1;font-weight:700;font-size:14px}
+.q .r{font-weight:900;color:var(--sulf);font-size:13px;white-space:nowrap}
+.q.done{border-color:rgba(255,200,80,.5);background:linear-gradient(120deg,rgba(255,190,60,.16),rgba(255,255,255,.03))}
+.finale{padding:16px;border-radius:20px;margin-bottom:12px;background:linear-gradient(135deg,rgba(255,230,160,.18),rgba(255,120,60,.12));border:1px solid rgba(255,220,140,.4);text-align:center}
+.finale h3{margin:0 0 4px;font-size:18px}
+.finale p{margin:0 0 10px;color:var(--dim);font-size:13px;line-height:1.4}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0 12px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#fff3c4)}
+/* Overlays */
+#ov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(8,0,2,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:18px}
+#ov.on{display:flex;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.modal{width:100%;max-width:420px;max-height:90vh;overflow:auto;padding:22px;border-radius:24px;background:linear-gradient(180deg,#2a0b0e,#170507);border:1px solid rgba(255,140,90,.25);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.modal h2{margin:4px 0 8px;font-size:22px}
+.modal p{color:var(--dim);font-size:14px;line-height:1.5;margin:8px 0}
+.modal .big{font-size:56px;line-height:1.1}
+.modal .btn{width:100%;margin-top:10px}
+.stat{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13.5px;text-align:left}
+.stat b{font-variant-numeric:tabular-nums}
+#pullOv{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 40%,rgba(80,10,20,.92),rgba(5,0,2,.96));padding:20px}
+#pullOv.on{display:flex}
+#pullCards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:620px;perspective:900px}
+.pc{width:104px;height:150px;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1.2)}
+.pc.flip{transform:rotateY(180deg)}
+.pc>div{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center}
+.pc .back{background:repeating-linear-gradient(45deg,#3a0a10 0 8px,#2a060b 8px 16px);border:2px solid #5a1a20;font-size:34px}
+.pc .front{transform:rotateY(180deg);background:linear-gradient(180deg,#2b0c10,#160408);border:2px solid var(--rc);box-shadow:0 0 22px var(--rc)}
+.pc .front .i{font-size:40px}
+.pc .front .n{font-size:11.5px;font-weight:800;margin-top:6px;line-height:1.2}
+.pc .front .rr{font-size:10px;font-weight:900;color:var(--rc);text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.pc .front .tag{position:absolute;top:6px;right:6px;font-size:9px;font-weight:900;padding:2px 5px;border-radius:6px;background:var(--rc);color:#120}
+.toast{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;padding:12px 18px;border-radius:16px;font-weight:800;font-size:14px;text-align:center;background:linear-gradient(135deg,rgba(255,106,43,.95),rgba(255,45,61,.95));box-shadow:0 10px 30px rgba(255,60,40,.45);animation:tin .35s cubic-bezier(.2,.9,.3,1.3);pointer-events:none;max-width:92%}
+.toast.gold{background:linear-gradient(135deg,#ffd35a,#ff9a1f);color:#3b1d00}
+.toast small{display:block;font-size:11.5px;opacity:.9;margin-top:2px}
+@keyframes tin{from{transform:translate(-50%,-20px) scale(.8);opacity:0}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+body.shake #stage{animation:shake .5s}
+body.shake2 #stage{animation:shake 1s}
+@keyframes shake{10%,50%,90%{transform:translate(-7px,4px)}30%,70%{transform:translate(7px,-5px)}}
+#flash{position:fixed;inset:0;z-index:40;pointer-events:none;background:#fff;opacity:0;transition:opacity .6s}
+@media (max-width:600px){
+  #pullCards{gap:7px}
+  .pc{width:calc((100vw - 70px) / 5);height:calc((100vw - 70px) / 5 * 1.5)}
+  .pc .front .i{font-size:24px}.pc .back{font-size:22px}
+  .pc .front .n{font-size:9px;margin-top:3px}.pc .front .rr{font-size:8px}
+  .pc .front .tag{font-size:7.5px;top:3px;right:3px;padding:1px 3px}
+  .pc>div{padding:4px}
+}
+@media (min-width:900px){
+  #main{flex-direction:row;gap:12px;padding:0 10px 12px}
+  #stage{flex:1 1 60%;margin:0;min-height:0}
+  #panelWrap{flex:0 0 420px;margin-top:0}
+  #souls{font-size:30px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div id="soulsBox"><div id="act">Kellerbüro</div><div id="souls">0<small>Seelen</small></div><div id="sps"><b>0</b> Seelen/s</div></div>
+    <div class="pill" id="sulfur">🟡 <span id="sulfN">0</span></div>
+    <button id="menuBtn" data-a="menu" aria-label="Menü">⚙️</button>
+  </div>
+  <div id="main">
+    <div id="stage" data-a="tap">
+      <canvas id="cv"></canvas>
+      <div id="buffs"></div>
+      <div id="hint">Tippe auf das Höllentor</div>
+      <button id="golden" data-a="golden" aria-label="Verirrte Seele">👻</button>
+      <div id="actives"></div>
+    </div>
+    <div id="panelWrap">
+      <div id="tabs">
+        <button class="tab on" data-a="tab" data-t="d">Abteilungen</button>
+        <button class="tab" data-a="tab" data-t="u">Upgrades<span class="bd" id="bdU" hidden></span></button>
+        <button class="tab" data-a="tab" data-t="g">Sünder<span class="bd" id="bdG" hidden></span></button>
+        <button class="tab" data-a="tab" data-t="q">Ziele<span class="bd" id="bdQ" hidden></span></button>
+      </div>
+      <div id="buyN"><button data-a="n" data-n="1" class="on">×1</button><button data-a="n" data-n="10">×10</button><button data-a="n" data-n="next">Meilenstein</button><button data-a="n" data-n="max">Max</button></div>
+      <div id="panel"></div>
+    </div>
+  </div>
+</div>
+<div id="ov"></div>
+<div id="pullOv"><div id="pullCards"></div><button class="btn" data-a="pullClose" id="pullBtn">Weiter</button></div>
+<div id="flash"></div>
+<script src="game.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function fmtT(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} Std. ${m} Min.` : m ? `${m} Min. ${s % 60} Sek.` : `${s} Sek.`; }
+function toast(html, cls = "", ms = 2400) { document.querySelectorAll(".toast").forEach(t => t.remove()); const d = document.createElement("div"); d.className = "toast " + cls; d.innerHTML = html; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
+function vib(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+function shake(big) { const c = big ? "shake2" : "shake"; document.body.classList.remove("shake", "shake2"); void document.body.offsetWidth; document.body.classList.add(c); vib(big ? [80, 40, 120] : 50); }
+function flash(a = .7) { const f = $("#flash"); f.style.transition = "none"; f.style.opacity = a; requestAnimationFrame(() => { f.style.transition = "opacity .7s"; f.style.opacity = 0; }); }
+
+/* ---------- Ton ---------- */
+let AC = null;
+function ac() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return AC; }
+function tone(f, d = .08, type = "triangle", vol = .05, slide = 0) { if (!G.sound) return; const a = ac(); if (!a) return; try { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d); } catch (e) {} }
+function noise(len = .6, freq = 500, vol = .35) { if (!G.sound) return; const a = ac(); if (!a) return; try { const n = a.sampleRate * len, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol; s.buffer = b; s.connect(f); f.connect(g); g.connect(a.destination); s.start(); } catch (e) {} }
+const chime = (base = 660) => [0, 4, 7, 12].forEach((s, i) => setTimeout(() => tone(base * Math.pow(2, s / 12), .18, "sine", .05), i * 70));
+
+/* ---------- Szene ---------- */
+const cv = $("#cv"), cx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1, T = 0;
+function resize() { const r = cv.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+addEventListener("resize", resize);
+const P = { ghosts: [], embers: [], fx: [], texts: [] };
+let pulse = 0, spawnAcc = 0;
+const portal = () => ({ x: W / 2, y: H * .46, r: Math.min(W * .5, H) * .27 });
+function addText(t, x, y, col = "#ffd9c7", size = 16, vy = -46) { P.texts.push({ t, x, y, col, size, life: 1.3, max: 1.3, vy }); if (P.texts.length > 40) P.texts.shift(); }
+function burst(x, y, n, col, sp = 160, life = .8) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (.3 + Math.random()); P.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (.6 + Math.random() * .6), max: life, col, r: 1.5 + Math.random() * 2.5 }); } if (P.fx.length > 500) P.fx.splice(0, P.fx.length - 500); }
+function emoji(ch, x, y, s, a = 1) { cx.globalAlpha = a; cx.font = `${s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(ch, x, y); cx.globalAlpha = 1; }
+function ghost(x, y, s, a) {
+  cx.save(); cx.globalAlpha = a; cx.translate(x, y); cx.fillStyle = "#fff4ef"; cx.shadowColor = "rgba(255,200,180,.8)"; cx.shadowBlur = 10;
+  cx.beginPath(); cx.arc(0, 0, s, Math.PI, 0); cx.lineTo(s, s * 1.2); for (let i = 0; i < 4; i++) { const xx = s - (i + .5) * s / 2; cx.quadraticCurveTo(xx + s / 8, s * (i % 2 ? 1.5 : .9), xx - s / 4, s * 1.2); } cx.lineTo(-s, 0); cx.fill();
+  cx.shadowBlur = 0; cx.fillStyle = "#2a0508"; cx.beginPath(); cx.arc(-s * .35, -s * .1, s * .14, 0, 7); cx.arc(s * .35, -s * .1, s * .14, 0, 7); cx.fill(); cx.restore();
+}
+function drawScene(dt) {
+  T += dt; pulse = Math.max(0, pulse - dt * 3);
+  const p = portal(), rage = rageOn(), frenzy = G.t < G.frenzyUntil, buff = G.t < G.buffUntil;
+  // Hintergrund
+  let g = cx.createRadialGradient(p.x, p.y, p.r * .3, p.x, p.y, Math.max(W, H) * .9);
+  g.addColorStop(0, rage ? "#7a1408" : frenzy ? "#6b4208" : "#4a0a0e"); g.addColorStop(.45, "#22060a"); g.addColorStop(1, "#0b0204");
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  // ferne Felsen
+  cx.fillStyle = "#14030a"; cx.beginPath(); cx.moveTo(0, H); for (let x = 0; x <= W; x += 24) cx.lineTo(x, H * .72 - Math.abs(Math.sin(x * .021) * 40) - Math.sin(x * .07) * 10); cx.lineTo(W, H); cx.fill();
+  // Glut
+  if (Math.random() < dt * (14 + (rage ? 30 : 0))) P.embers.push({ x: Math.random() * W, y: H + 5, vy: -30 - Math.random() * 60, vx: (Math.random() - .5) * 20, life: 3 + Math.random() * 3, r: 1 + Math.random() * 1.8 });
+  cx.globalCompositeOperation = "lighter";
+  P.embers = P.embers.filter(e => { e.life -= dt; e.x += (e.vx + Math.sin(T * 2 + e.y * .02) * 12) * dt; e.y += e.vy * dt; cx.fillStyle = `rgba(255,${120 + (e.r * 40 | 0)},40,${Math.min(1, e.life / 2)})`; cx.beginPath(); cx.arc(e.x, e.y, e.r, 0, 7); cx.fill(); return e.life > 0; });
+  cx.globalCompositeOperation = "source-over";
+  // Seelen fliegen ins Tor
+  const rate = 1.2 + Math.min(8, Math.log10(1 + baseSps()) * .9);
+  spawnAcc += dt * rate * (buff || frenzy ? 2 : 1);
+  while (spawnAcc > 1) { spawnAcc--; const a = Math.random() * 6.283, d = Math.max(W, H) * .7; P.ghosts.push({ sx: p.x + Math.cos(a) * d, sy: p.y + Math.abs(Math.sin(a)) * d * .7 + H * .2, k: 0, sp: .25 + Math.random() * .3, s: 6 + Math.random() * 6, wob: Math.random() * 6 }); }
+  // Lava-Boden
+  g = cx.createLinearGradient(0, H * .86, 0, H); g.addColorStop(0, "#ff8a1f"); g.addColorStop(.35, "#e2300f"); g.addColorStop(1, "#5a0808");
+  cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, H); for (let x = 0; x <= W; x += 12) cx.lineTo(x, H * .88 + Math.sin(x * .03 + T * 1.6) * 4 + Math.sin(x * .011 - T) * 5); cx.lineTo(W, H); cx.fill();
+  cx.globalCompositeOperation = "lighter"; g = cx.createLinearGradient(0, H * .7, 0, H * .9); g.addColorStop(0, "rgba(255,90,20,0)"); g.addColorStop(1, "rgba(255,90,20,.28)"); cx.fillStyle = g; cx.fillRect(0, H * .7, W, H * .2); cx.globalCompositeOperation = "source-over";
+  // Umlaufbahn der Abteilungen
+  const ownedD = DEPTS.filter(d => own(d.id) > 0);
+  ownedD.forEach((d, i) => { const a = T * .25 + i / ownedD.length * 6.283, rr = p.r * 1.42; const x = p.x + Math.cos(a) * rr, y = p.y + Math.sin(a) * rr * .42; emoji(d.ico, x, y, 18 + Math.sin(T * 3 + i) * 1.5, .9); });
+  // Portal
+  const R = p.r * (1 + pulse * .07);
+  cx.globalCompositeOperation = "lighter";
+  g = cx.createRadialGradient(p.x, p.y, R * .5, p.x, p.y, R * 1.7); g.addColorStop(0, rage ? "rgba(255,80,30,.75)" : frenzy ? "rgba(255,200,60,.6)" : "rgba(255,70,30,.45)"); g.addColorStop(1, "rgba(255,40,20,0)");
+  cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, R * 1.7, 0, 7); cx.fill();
+  cx.globalCompositeOperation = "source-over";
+  g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); g.addColorStop(0, "#000"); g.addColorStop(.55, "#1a0204"); g.addColorStop(.85, rage ? "#ff4a1a" : "#c8240e"); g.addColorStop(1, "#ffb066");
+  cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, R, 0, 7); cx.fill();
+  // Wirbel
+  cx.save(); cx.translate(p.x, p.y); cx.rotate(T * (rage ? 2.4 : .7)); cx.strokeStyle = "rgba(255,120,60,.35)"; cx.lineWidth = 2;
+  for (let k = 0; k < 4; k++) { cx.beginPath(); for (let t = 0; t < 1; t += .04) { const rr = R * .85 * t, a = t * 5 + k * 1.57; cx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } cx.stroke(); }
+  cx.restore();
+  // Pentagramm-Ring
+  cx.save(); cx.translate(p.x, p.y); cx.rotate(-T * .15); cx.strokeStyle = frenzy ? "#ffd36a" : "#ffb37a"; cx.lineWidth = 2; cx.shadowColor = "#ff6a2b"; cx.shadowBlur = 14;
+  cx.beginPath(); cx.arc(0, 0, R * 1.08, 0, 7); cx.stroke(); cx.beginPath(); cx.arc(0, 0, R * 1.18, 0, 7); cx.stroke();
+  cx.beginPath(); for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * 4 * Math.PI / 5; cx.lineTo(Math.cos(a) * R * 1.08, Math.sin(a) * R * 1.08); } cx.globalAlpha = .55; cx.stroke(); cx.globalAlpha = 1;
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; cx.fillStyle = "#ffcf9a"; cx.fillRect(Math.cos(a) * R * 1.13 - 1, Math.sin(a) * R * 1.13 - 1, 2.5, 2.5); }
+  cx.restore();
+  // Raserei-Ring
+  const rv = rage ? 1 : G.rage;
+  if (rv > 0) { cx.save(); cx.strokeStyle = rage ? `hsl(${(T * 300) % 40 + 5},100%,60%)` : "#ff5a2a"; cx.lineWidth = rage ? 6 : 4; cx.lineCap = "round"; cx.shadowColor = "#ff3a1a"; cx.shadowBlur = 16; cx.beginPath(); cx.arc(p.x, p.y, R * 1.3, -Math.PI / 2, -Math.PI / 2 + rv * 6.283); cx.stroke(); cx.restore(); }
+  // Seelen
+  P.ghosts = P.ghosts.filter(q => { q.k += dt * q.sp; const k = Math.min(1, q.k), e = k * k * (3 - 2 * k); const x = q.sx + (p.x - q.sx) * e + Math.sin(T * 3 + q.wob) * 8 * (1 - k), y = q.sy + (p.y - q.sy) * e; ghost(x, y, q.s * (1 - k * .8), Math.min(1, (1 - k) * 2.2)); return q.k < 1; });
+  // Partikel
+  cx.globalCompositeOperation = "lighter";
+  P.fx = P.fx.filter(f => { f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= .96; f.vy = f.vy * .96 + 60 * dt; cx.globalAlpha = Math.max(0, f.life / f.max); cx.fillStyle = f.col; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill(); return f.life > 0; });
+  cx.globalAlpha = 1; cx.globalCompositeOperation = "source-over";
+  // Effekte (Meteor, Strahlen)
+  for (let i = FXL.length - 1; i >= 0; i--) { const e = FXL[i]; e.t += dt; if (e.draw(e)) FXL.splice(i, 1); }
+  // Zahlen
+  P.texts = P.texts.filter(t => { t.life -= dt; t.y += t.vy * dt; t.vy *= .97; const a = Math.min(1, t.life / t.max * 2), sc = 1 + Math.max(0, (t.life - t.max + .15)) * 3; cx.save(); cx.globalAlpha = a; cx.font = `900 ${t.size * sc}px ui-rounded,system-ui,sans-serif`; cx.textAlign = "center"; cx.lineWidth = 4; cx.strokeStyle = "rgba(20,0,4,.85)"; cx.strokeText(t.t, t.x, t.y); cx.fillStyle = t.col; cx.fillText(t.t, t.x, t.y); cx.restore(); return t.life > 0; });
+}
+const FXL = [];
+function fxMeteor() { const p = portal(); FXL.push({ t: 0, draw(e) { const k = Math.min(1, e.t / .9), x = W * 1.1 + (p.x - W * 1.1) * k, y = -H * .3 + (p.y + H * .1 + H * .3) * k; if (k < 1) { cx.save(); cx.globalCompositeOperation = "lighter"; for (let i = 0; i < 12; i++) { cx.fillStyle = `rgba(255,${150 - i * 8},40,${.5 - i * .035})`; cx.beginPath(); cx.arc(x + i * 10, y - i * 7, 16 - i, 0, 7); cx.fill(); } cx.restore(); emoji("☄️", x, y, 46); return false; } if (!e.boom) { e.boom = 1; flash(.9); shake(true); noise(1.6, 300, .5); burst(p.x, p.y + H * .1, 160, "#ffb347", 420, 1.4); burst(p.x, p.y + H * .1, 80, "#fff1c2", 300, 1); } const r = (e.t - .9) * 900; cx.save(); cx.strokeStyle = `rgba(255,220,160,${Math.max(0, 1 - (e.t - .9) * 1.2)})`; cx.lineWidth = 10; cx.beginPath(); cx.arc(p.x, p.y + H * .1, r, 0, 7); cx.stroke(); cx.restore(); return e.t > 1.8; } }); }
+function fxFire() { const p = portal(); for (let i = 0; i < 26; i++) setTimeout(() => burst(Math.random() * W, H * .9, 10, ["#ff7a2a", "#ffb347", "#ff3d2e"][i % 3], 260, 1.1), i * 25); FXL.push({ t: 0, draw(e) { const a = Math.max(0, .55 - e.t * .5); const g = cx.createLinearGradient(0, H, 0, H * .2); g.addColorStop(0, `rgba(255,90,20,${a})`); g.addColorStop(1, "rgba(255,90,20,0)"); cx.fillStyle = g; cx.fillRect(0, 0, W, H); return e.t > 1.2; } }); noise(.9, 900, .3); }
+function fxClock() { FXL.push({ t: 0, draw(e) { const a = Math.max(0, .45 - e.t * .4); cx.fillStyle = `rgba(80,160,255,${a * .4})`; cx.fillRect(0, 0, W, H); emoji("⏱️", W / 2, H * .2 - e.t * 30, 60, a * 2); return e.t > 1.2; } }); }
+function fxDice(res) { const p = portal(); FXL.push({ t: 0, draw(e) { const k = Math.min(1, e.t / 1.1); emoji("🎲", p.x + Math.sin(e.t * 25) * 30 * (1 - k), p.y - p.r * 1.6 + k * 20, 56 + (1 - k) * 30, 1); if (e.t > 1.1 && !e.done) { e.done = 1; if (res.kind === "fail") { addText("Satan lacht dich aus", p.x, p.y, "#bba", 20); tone(180, .5, "sawtooth", .05, .5); } else { burst(p.x, p.y, 120, "#ffd36a", 360, 1.2); chime(520); flash(.35); } } return e.t > 1.6; } }); }
+
+/* ---------- Hooks ---------- */
+let tapAcc = 0, lastTapText = 0;
+HOOK.tap = v => { pulse = 1; const p = portal(); tone(320 + Math.random() * 60 + (rageOn() ? 200 : 0), .06, "triangle", .04); burst(p.x + (Math.random() - .5) * p.r, p.y + (Math.random() - .5) * p.r, rageOn() ? 10 : 5, rageOn() ? "#ff5a2a" : "#ffb37a", 180, .6); addText("+" + fmt(v), p.x + (Math.random() - .5) * p.r * 1.4, p.y - p.r * .5, rageOn() ? "#ffd36a" : "#ffe1d4", rageOn() ? 22 : 17); };
+HOOK.rage = () => { toast("💢 RASEREI!<small>10 Sekunden lang ×5 pro Hieb</small>"); flash(.25); shake(); noise(.6, 600, .3); [220, 277, 330, 440].forEach((f, i) => setTimeout(() => tone(f, .2, "sawtooth", .05), i * 60)); };
+HOOK.milestone = (d, m, s) => { toast(`🏆 MEILENSTEIN: ${d.ico} ${d.name} ×2<small>${m} Stück · +${s} 🟡 Schwefel</small>`, "gold", 2800); chime(660); const p = portal(); burst(p.x, p.y, 70, "#ffd36a", 300, 1.1); };
+HOOK.buy = (d, n) => { tone(500 + DEPTS.indexOf(d) * 40, .07, "sine", .04); if (own(d.id) === n) { toast(`${d.ico} Neue Abteilung eröffnet!<small>${d.name}</small>`); chime(440); } };
+HOOK.upgrade = u => { chime(560); toast(`${u.ico} ${u.name}<small>${u.desc}</small>`); };
+HOOK.active = (a, res, auto) => {
+  const p = portal();
+  if (a.id === "feuer") { fxFire(); addText("+" + fmt(res.amount), p.x, p.y - p.r * .2, "#ffcf6a", 32, -30); }
+  if (a.id === "schicht") { fxClock(); addText("×3 PRODUKTION", p.x, p.y - p.r * .2, "#9fd2ff", 26, -25); chime(440); }
+  if (a.id === "pakt") { fxDice(res); setTimeout(() => { if (res.kind === "instant") addText("+" + fmt(res.amount), p.x, p.y - p.r * .3, "#ffd36a", 34, -25); if (res.kind === "buff") addText("×7 für 15 s!", p.x, p.y - p.r * .3, "#ffd36a", 30, -25); }, 1100); tone(300, .9, "square", .02, 2); }
+  if (a.id === "apo") { fxMeteor(); setTimeout(() => addText("+" + fmt(res.amount), p.x, p.y - p.r * .3, "#fff1c2", 38, -25), 950); }
+  if (!auto) vib(30);
+};
+HOOK.golden = res => { const p = portal(); chime(780); burst(goldPos.x, goldPos.y, 60, "#ffd36a", 280, 1); if (res.kind === "souls") toast(`👻 Verirrte Seele!<small>+${fmt(res.amount)} Seelen</small>`, "gold"); if (res.kind === "sulfur") toast(`👻 Verirrte Seele!<small>+${res.amount} 🟡 Schwefel</small>`, "gold"); if (res.kind === "frenzy") { toast("👻 SEELENRAUSCH!<small>30 Sekunden ×7 auf alles</small>", "gold", 3000); flash(.35); shake(); } };
+HOOK.goldenSpawn = () => { tone(1200, .2, "sine", .03); goldT = 0; goldSeed = Math.random() * 10; };
+HOOK.quest = (q, s) => { chime(700); toast(`✅ Ziel erreicht<small>${q.t} · +${s} 🟡</small>`, "gold"); };
+HOOK.auto = a => toast(`🤖 Autopilot: ${a.name}`);
+HOOK.pull = res => showPull(res);
+HOOK.end = () => { save(); flash(1); shake(true); noise(2, 200, .5); setTimeout(showEnd, 1200); };
+
+/* ---------- Verirrte Seele ---------- */
+let goldT = 0, goldSeed = 0; const goldPos = { x: 0, y: 0 };
+function moveGolden(dt) {
+  const el = $("#golden");
+  if (!G.golden) { el.classList.remove("on"); return; }
+  goldT += dt; el.classList.add("on");
+  const x = W * (.5 + .38 * Math.sin(goldT * .7 + goldSeed)), y = H * (.32 + .2 * Math.sin(goldT * 1.3 + goldSeed * 2));
+  goldPos.x = x; goldPos.y = y; el.style.left = x + "px"; el.style.top = y + "px"; el.style.opacity = Math.min(1, G.golden.left / 1.5);
+}
+
+/* ---------- Panel ---------- */
+let TAB = "d", pKey = "";
+function nAmount(d) {
+  if (G.buyN === "max") return Math.max(1, maxAfford(d));
+  if (G.buyN === "next") { const n = MILESTONES.find(m => m > own(d.id)); return n ? n - own(d.id) : 1; }
+  return G.buyN;
+}
+function renderPanel(force) {
+  const P = $("#panel"); $("#buyN").style.display = TAB === "d" ? "flex" : "none";
+  let key = TAB;
+  if (TAB === "d") key += DEPTS.map((d, i) => deptVisible(i) ? 2 : deptShown(i) ? 1 : 0).join("");
+  if (TAB === "u") key += availUps().map(u => u.id).join() + ACTIVES.map(a => (a.req() ? 1 : 0) + (G.auto[a.id] ? "a" : "")).join("");
+  if (TAB === "g") key += JSON.stringify(G.cards);
+  if (TAB === "q") key += G.claimed.length + "|" + finaleOpen() + "|" + openQuests().map(q => q.chk() ? 1 : 0).join("");
+  if (force || key !== pKey) { pKey = key; P.innerHTML = buildPanel(); }
+  // Live-Werte
+  if (TAB === "d") P.querySelectorAll("[data-d]").forEach(el => {
+    const d = DEPT[el.dataset.d], n = nAmount(d), c = deptCost(d, n), o = own(d.id), nm = nextMs(o), pm = [0, ...MILESTONES].filter(m => m <= o).pop();
+    el.querySelector(".own").textContent = o; el.querySelector(".cost").textContent = (n > 1 ? n + "× " : "") + fmt(c);
+    el.querySelector(".rt").textContent = o ? `${fmt(deptRate(d))}/s · ${(deptRate(d) / Math.max(1e-9, baseSps()) * 100).toFixed(0)} %` : `je ${fmt(d.rate * ST.dept[d.id] * ST.all)}/s`;
+    el.querySelector(".mslbl").textContent = nm ? `Meilenstein ${nm}: ×2 Produktion` : "Alle Meilensteine erreicht";
+    el.querySelector(".msbar").style.width = (nm ? (o - pm) / (nm - pm) * 100 : 100) + "%";
+    el.classList.toggle("can", c <= G.souls);
+  });
+  if (TAB === "u") P.querySelectorAll("[data-c]").forEach(el => el.classList.toggle("can", +el.dataset.c <= G.souls));
+  if (TAB === "g") { const b1 = P.querySelector("[data-a=pull1]"), b10 = P.querySelector("[data-a=pull10]"); if (b1) b1.disabled = G.sulfur < PULL_COST; if (b10) b10.disabled = G.sulfur < PULL_COST * 9; const pt = P.querySelector(".pity"); if (pt) pt.textContent = `Episch garantiert in ${10 - G.pityE} · Legendär garantiert in ${40 - G.pityL} Ziehungen`; }
+  if (TAB === "q") { const f = P.querySelector(".finale"); if (f && finaleOpen()) { f.querySelector(".bar i").style.width = clamp(G.souls / finaleCost() * 100, 0, 100) + "%"; f.querySelector(".fv").textContent = `${fmt(G.souls)} / ${fmt(finaleCost())}`; f.querySelector("button").disabled = G.souls < finaleCost(); } }
+}
+function buildPanel() {
+  if (TAB === "d") {
+    let h = "";
+    DEPTS.forEach((d, i) => {
+      if (deptVisible(i)) h += `<div class="card buy" data-a="buy" data-d="${d.id}"><div class="ic">${d.ico}</div><div class="tx"><div class="nm">${d.name}</div><div class="ds">${d.desc}</div><div class="rt"></div><div class="mslbl"></div></div><div class="rgt"><div class="own">0</div><div class="cost"></div></div><div class="msbar"></div></div>`;
+      else if (deptShown(i) || (i > 0 && deptVisible(i - 1))) { const pr = DEPTS[i - 1]; h += `<div class="card lock"><div class="ic">🔒</div><div class="tx"><div class="nm">${deptShown(i) ? d.name : "???"}</div><div class="ds">Besitze ${CFG.un}× ${pr.name} (${own(pr.id)}/${CFG.un})</div></div></div>`; }
+    });
+    return h;
+  }
+  if (TAB === "u") {
+    const ups = availUps(); let h = ups.length ? ups.map(u => `<div class="card buy" data-a="up" data-id="${u.id}" data-c="${upCost(u)}"><div class="ic">${u.ico}</div><div class="tx"><div class="nm">${u.name}</div><div class="ds">${u.desc}</div></div><div class="rgt"><div class="cost">${fmt(upCost(u))}</div></div></div>`).join("") : `<div class="empty">Gerade keine Upgrades.<br>Neue kommen mit mehr Abteilungen, Raserei, verirrten Seelen und Sündern.</div>`;
+    const auto = ACTIVES.filter(a => a.req() && !G.auto[a.id]);
+    if (auto.length) h += `<div class="sec">Autopilot für Spezialaktionen</div>` + auto.map(a => `<div class="card buy" data-a="auto" data-id="${a.id}" data-c="${a.auto * ST.costMul}"><div class="ic">🤖</div><div class="tx"><div class="nm">Autopilot: ${a.name}</div><div class="ds">Löst ${a.ico} automatisch aus, sobald bereit.</div></div><div class="rgt"><div class="cost">${fmt(a.auto * ST.costMul)}</div></div></div>`).join("");
+    return h;
+  }
+  if (TAB === "g") {
+    let h = `<div class="gachaTop"><button class="btn" data-a="pull1">Sünder ziehen<small>${PULL_COST} 🟡</small></button><button class="btn gold" data-a="pull10">10× ziehen<small>${PULL_COST * 9} 🟡 · 1 gratis</small></button></div><div class="pity"></div>`;
+    RAR.slice().reverse().forEach(r => {
+      h += `<div class="sec" style="color:${r.col}">${r.name} · ${r.w} %</div><div class="coll">`;
+      CARDS.filter(c => c.r === r.id).forEach(c => { const l = G.cards[c.id] || 0; h += `<div class="sc ${l ? "" : "locked"}" style="${l ? `border-color:${r.col};box-shadow:0 0 14px ${r.col}33` : ""}"><div class="i">${c.ico}</div><div class="n">${l ? c.name : "???"}</div><div class="e">${l ? cardDesc(c, l) : "Noch nicht gezogen"}</div><div class="pips">${Array.from({ length: CARD_MAX }, (_, i) => `<i style="${i < l ? `background:${r.col}` : ""}"></i>`).join("")}</div></div>`; });
+      h += `</div>`;
+    });
+    return h;
+  }
+  if (TAB === "q") {
+    let h = "";
+    if (finaleOpen()) h += `<div class="finale"><div style="font-size:40px">☁️👼💼</div><h3>Feindliche Übernahme des Himmels</h3><p>Kauf den Himmel. Alle Engel werden in die Kundenbetreuung versetzt.</p><div class="bar"><i></i></div><div class="fv" style="font-size:12px;color:var(--dim);margin:-6px 0 10px"></div><button class="btn gold" data-a="finale">Himmel übernehmen</button></div>`;
+    else h += `<div class="finale" style="opacity:.6"><div style="font-size:34px">🔒☁️</div><h3>Das große Ziel: der Himmel</h3><p>Besitze 10× ${DEPTS[9].name}, dann kannst du den Himmel übernehmen.</p></div>`;
+    h += `<div class="sec">Quartalsziele</div>`;
+    const qs = openQuests(); h += qs.length ? qs.map(q => { const ok = q.chk(); return `<div class="q ${ok ? "done" : ""}"><div class="t">${ok ? "✅ " : ""}${q.t}</div><div class="r">+${q.r} 🟡</div>${ok ? `<button class="btn gold" style="padding:8px 12px" data-a="claim" data-i="${q.i}">Abholen</button>` : ""}</div>`; }).join("") : `<div class="empty">Alle Ziele erledigt. Respekt, Chef.</div>`;
+    h += `<div style="text-align:center;color:var(--dim);font-size:12px;margin-top:10px">${G.claimed.length} von ${QUESTS.length} Zielen erledigt</div>`;
+    return h;
+  }
+}
+function renderActives() {
+  const box = $("#actives"), list = ACTIVES.filter(a => a.req());
+  if (box.children.length !== list.length || box.dataset.au !== JSON.stringify(G.auto)) {
+    box.dataset.au = JSON.stringify(G.auto);
+    box.innerHTML = list.map(a => `<button class="ab" data-a="act" data-id="${a.id}" title="${a.name}: ${a.desc}"><span>${a.ico}</span><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="4"/><circle class="rg" cx="32" cy="32" r="29" fill="none" stroke="#ff6a2b" stroke-width="4" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="0"/></svg><span class="k">${ACTIVES.indexOf(a) + 1}</span>${G.auto[a.id] ? '<span class="au">AUTO</span>' : ""}<span class="cdt"></span></button>`).join("");
+  }
+  list.forEach((a, i) => { const el = box.children[i], cd = G.cd[a.id] || 0, full = a.cd * ST.cd; el.querySelector(".rg").style.strokeDashoffset = 182.2 * (cd / full); el.querySelector(".cdt").textContent = cd > 0 ? Math.ceil(cd) + "s" : ""; el.classList.toggle("ready", cd <= 0); });
+}
+function renderBuffs() {
+  const b = []; if (rageOn()) b.push(`<div class="buff rage">💢 Raserei ×5 · ${Math.ceil(G.rageUntil - G.t)}s</div>`);
+  if (G.t < G.frenzyUntil) b.push(`<div class="buff frenzy">👻 Seelenrausch ×7 · ${Math.ceil(G.frenzyUntil - G.t)}s</div>`);
+  if (G.t < G.buffUntil) b.push(`<div class="buff">⚡ ×${G.buffMul} · ${Math.ceil(G.buffUntil - G.t)}s</div>`);
+  const h = b.join(""); if ($("#buffs").dataset.h !== h.replace(/\d+s/g, "")) { $("#buffs").innerHTML = h; $("#buffs").dataset.h = h.replace(/\d+s/g, ""); } else $("#buffs").querySelectorAll(".buff").forEach((el, i) => el.outerHTML !== undefined && (el.innerHTML = b[i].replace(/^<div[^>]*>|<\/div>$/g, "")));
+}
+const ACTS = [[0, "Kellerbüro"], [2, "Familienbetrieb"], [4, "Mittelstand"], [6, "Konzern"], [8, "Weltmarktführer"], [10, "Übernahme-Fieber"]];
+let shown = 0;
+function renderHud(dt) {
+  shown += (G.souls - shown) * Math.min(1, dt * 10); if (Math.abs(G.souls - shown) < 1) shown = G.souls;
+  $("#souls").firstChild.nodeValue = fmt(shown);
+  $("#sps").innerHTML = `<b>${fmt(sps())}</b> Seelen/s` + (buffMul() > 1 ? ` <span style="color:var(--gold)">(×${buffMul()})</span>` : "");
+  $("#sulfN").textContent = G.sulfur;
+  const tiers = DEPTS.filter(d => own(d.id) > 0).length; $("#act").textContent = ACTS.filter(a => tiers >= a[0]).pop()[1];
+  const ups = availUps().filter(u => upCost(u) <= G.souls).length + ACTIVES.filter(a => a.req() && !G.auto[a.id] && a.auto * ST.costMul <= G.souls).length;
+  setBadge("#bdU", ups); setBadge("#bdG", Math.floor(G.sulfur / PULL_COST)); setBadge("#bdQ", openQuests().filter(q => q.chk()).length + (finaleOpen() && G.souls >= finaleCost() ? 1 : 0));
+  $("#hint").style.opacity = G.taps < 8 ? 1 : 0;
+}
+function setBadge(s, n) { const e = $(s); e.hidden = !n; e.textContent = n > 99 ? "99+" : n; }
+
+/* ---------- Gacha-Animation ---------- */
+let pullQueue = null;
+function showPull(res) {
+  const box = $("#pullCards"); box.innerHTML = "";
+  res.forEach((r, i) => { const rr = RAR.find(x => x.id === r.card.r); const d = document.createElement("div"); d.className = "pc"; d.style.setProperty("--rc", rr.col);
+    d.innerHTML = `<div class="back">🔥</div><div class="front"><div class="tag">${r.refund ? "+" + r.refund + "🟡" : r.isNew ? "NEU" : "Stufe " + r.lvl}</div><div class="i">${r.card.ico}</div><div class="n">${r.card.name}</div><div class="rr">${rr.name}</div></div>`; box.appendChild(d); });
+  $("#pullOv").classList.add("on"); $("#pullBtn").style.visibility = "hidden";
+  let delay = 300;
+  res.forEach((r, i) => { const el = box.children[i], rare = r.card.r === "l" ? 3 : r.card.r === "e" ? 2 : r.card.r === "r" ? 1 : 0; delay += rare >= 2 ? 650 : 230;
+    setTimeout(() => { el.classList.add("flip"); tone(400 + rare * 200, .12, "triangle", .05); if (rare >= 2) { chime(rare === 3 ? 520 : 660); flash(rare === 3 ? .7 : .3); if (rare === 3) shake(true); } }, delay); });
+  setTimeout(() => $("#pullBtn").style.visibility = "visible", delay + 400);
+}
+
+/* ---------- Overlays ---------- */
+function ov(h) { $("#ov").innerHTML = `<div class="modal">${h}</div>`; $("#ov").classList.add("on"); }
+function closeOv() { $("#ov").classList.remove("on"); }
+function statRows() { return [["Seelen insgesamt", fmt(G.total)], ["Seelen pro Sekunde", fmt(baseSps())], ["Abteilungen", DEPTS.reduce((a, d) => a + own(d.id), 0)], ["Hiebe", fmt(G.taps)], ["Spezialaktionen", G.activesUsed], ["Raserei ausgelöst", G.rageTotal], ["Verirrte Seelen gefangen", G.goldCaught], ["Sünder gezogen", G.pulls], ["Spielzeit", fmtT(G.t)]].map(r => `<div class="stat"><span>${r[0]}</span><b>${r[1]}</b></div>`).join(""); }
+function showMenu() { ov(`<div class="big">📊</div><h2>Geschäftsbericht</h2>${statRows()}<button class="btn ghost" data-a="sound">${G.sound ? "🔊 Ton an" : "🔇 Ton aus"}</button><button class="btn ghost" data-a="reset">🗑️ Spielstand löschen</button><button class="btn" data-a="close">Zurück an die Arbeit</button><p style="font-size:12px">PC: Leertaste = Peitsche · 1–4 = Spezialaktionen · G = verirrte Seele</p>`); }
+function showEnd() { ov(`<div class="big">☁️🔥</div><h2>Der Himmel gehört dir.</h2><p>Die Engel sitzen jetzt in der Warteschleife. Die Wolken sind verkauft. Petrus macht die Steuererklärung.<br><b>Hölle GmbH ist die einzige Firma im Jenseits.</b></p>${statRows()}<button class="btn gold" data-a="restart">Neue Hölle gründen</button><button class="btn ghost" data-a="close">Imperium bestaunen</button>`); }
+function showIntro() { ov(`<div class="big">😈💼</div><h2>Hölle GmbH</h2><p>Satan geht in Rente. Die Hölle ist pleite, veraltet und schlecht bewertet.<br>Du bist der neue Geschäftsführer.</p><p><b>Dein Auftrag:</b> Mach die Hölle profitabel. Und dann kauf den Himmel.</p><button class="btn" data-a="close">Ersten Arbeitstag beginnen</button>`); }
+
+/* ---------- Eingaben ---------- */
+const A = {
+  tap: e => { if (e.target.closest(".ab,#golden")) return; tap(); },
+  golden: e => { e.stopPropagation(); catchGolden(); },
+  act: (e, el) => { e.stopPropagation(); const a = ACT[el.dataset.id]; if (!useActive(a.id)) { toast(`${a.ico} ${a.name}<small>${a.desc}</small>`, "", 1600); } },
+  tab: (e, el) => { TAB = el.dataset.t; document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b === el)); renderPanel(true); $("#panel").scrollTop = 0; },
+  n: (e, el) => { const v = el.dataset.n; G.buyN = v === "max" || v === "next" ? v : +v; document.querySelectorAll("#buyN button").forEach(b => b.classList.toggle("on", b === el)); renderPanel(); },
+  buy: (e, el) => { const d = DEPT[el.dataset.d]; if (!buyDept(d.id, nAmount(d))) tone(140, .08, "square", .03); renderPanel(); },
+  up: (e, el) => { buyUp(el.dataset.id); renderPanel(true); },
+  auto: (e, el) => { buyAuto(el.dataset.id); renderPanel(true); },
+  pull1: () => pull(1), pull10: () => pull(10),
+  pullClose: () => { $("#pullOv").classList.remove("on"); renderPanel(true); },
+  claim: (e, el) => { claimQuest(+el.dataset.i); renderPanel(true); },
+  finale: () => buyFinale(),
+  menu: () => showMenu(), close: () => closeOv(),
+  sound: () => { G.sound = !G.sound; showMenu(); },
+  reset: () => ov(`<div class="big">🗑️</div><h2>Alles löschen?</h2><p>Die ganze Hölle wird geschlossen. Für immer.</p><button class="btn" data-a="resetOk">Ja, alles löschen</button><button class="btn ghost" data-a="close">Abbrechen</button>`),
+  resetOk: () => { G = freshState(); recalc(); save(); shown = 0; closeOv(); renderPanel(true); showIntro(); },
+  restart: () => A.resetOk(),
+};
+document.addEventListener("pointerdown", e => { const el = e.target.closest("[data-a=tap],[data-a=golden],[data-a=act]"); if (!el) return; e.preventDefault(); A[el.dataset.a](e, el); });
+document.addEventListener("click", e => { const el = e.target.closest("[data-a]"); if (!el || ["tap", "golden", "act"].includes(el.dataset.a)) return; if (el.disabled) return; A[el.dataset.a] && A[el.dataset.a](e, el); });
+document.addEventListener("keydown", e => {
+  if ($("#pullOv").classList.contains("on")) { if (["Space", "Enter", "Escape"].includes(e.code) && $("#pullBtn").style.visibility !== "hidden") { e.preventDefault(); A.pullClose(); } return; }
+  if ($("#ov").classList.contains("on")) { if (["Space", "Enter", "Escape"].includes(e.code)) { e.preventDefault(); const b = $("#ov [data-a=close]") || $("#ov .btn"); b && b.click(); } return; }
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) tap(); }
+  if (e.key >= "1" && e.key <= "4") { const a = ACTIVES.filter(x => x.req())[+e.key - 1]; a && useActive(a.id); }
+  if (e.key === "g" || e.key === "G") catchGolden();
+});
+
+/* ---------- Loop ---------- */
+let last = performance.now(), uiT = 0, saveT = 0;
+function loop(now) {
+  const dt = Math.min(.25, (now - last) / 1000); last = now;
+  update(dt); drawScene(dt); moveGolden(dt); renderHud(dt);
+  uiT += dt; if (uiT > .15) { uiT = 0; renderPanel(); renderActives(); renderBuffs(); }
+  saveT += dt; if (saveT > 8) { saveT = 0; save(); }
+  requestAnimationFrame(loop);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { const r = offline(); r && offMsg(r); last = performance.now(); } });
+addEventListener("pagehide", save);
+function offMsg(r) { if (r.souls < 1) return; ov(`<div class="big">🌙</div><h2>Während du weg warst</h2><p>Die Hölle lief ${fmtT(r.away)} ohne dich weiter (mit halber Kraft).</p><p style="font-size:22px;font-weight:900;color:#ffd9c7">+${fmt(r.souls)} Seelen</p><button class="btn" data-a="close">Zurück an die Arbeit</button>`); }
+
+load(); resize(); shown = G.souls;
+document.querySelectorAll("#buyN button").forEach(b => b.classList.toggle("on", String(b.dataset.n) === String(G.buyN)));
+renderPanel(true);
+const off = offline(); if (off) offMsg(off); else if (!G.taps) showIntro();
+if (G.ended) setTimeout(showEnd, 400);
+requestAnimationFrame(loop);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
